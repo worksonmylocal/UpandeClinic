@@ -9,12 +9,13 @@ import frappe
 from frappe.utils import add_months, flt, get_first_day, get_last_day, getdate, nowdate
 
 from clinic.api.common import require_any
+from clinic.utils import AGE_GROUPS, age_group_sql
 
 VIEWS = ("overview", "health", "visits", "sickoff", "cost", "lab", "accidents")
 MAX_ROWS = 15
 
 
-def _scope(year=None, month=None, from_date=None, to_date=None, department=None):
+def _scope(year=None, month=None, from_date=None, to_date=None, department=None, age_group=None):
 	"""The period and department every figure on the page is limited to."""
 	today = getdate(nowdate())
 	if from_date or to_date:
@@ -33,7 +34,7 @@ def _scope(year=None, month=None, from_date=None, to_date=None, department=None)
 		months.append(cur)
 		cur = add_months(cur, 1)
 	return frappe._dict(
-		start=start, end=end, dept=(department or "").strip() or None,
+		start=start, end=end, dept=(department or "").strip() or None, age=age_group if age_group in AGE_GROUPS else None,
 		month_keys=[m.strftime("%Y-%m") for m in months],
 		labels=[m.strftime("%b %Y") if len(months) > 12 or start.year != end.year else m.strftime("%b") for m in months],
 		year=start.year,
@@ -57,6 +58,11 @@ def _dept_sql(s, column):
 	return f" AND {column} = %(dept)s" if s.dept else ""
 
 
+def _age_sql(s):
+	"""The age group the consultation figures (alias c) are limited to."""
+	return age_group_sql(s.age, "c.age_years")
+
+
 def _params(s, **extra):
 	return {"start": f"{s.start} 00:00:00", "end": f"{s.end} 23:59:59", "dsd": str(s.start), "ded": str(s.end), "dept": s.dept, **extra}
 
@@ -65,6 +71,8 @@ def _consultations(s, fields):
 	filters = {"consultation_date": ["between", _between(s)]}
 	if s.dept:
 		filters["department"] = s.dept
+	if s.age:
+		filters["age_years"] = list(AGE_GROUPS[s.age])
 	return frappe.get_all("Clinic Consultation", filters=filters, fields=fields, order_by="consultation_date asc", limit_page_length=0)
 
 
@@ -78,7 +86,7 @@ def _overview(s):
 	diag = frappe.db.sql(
 		f"""SELECT d.diagnosis AS name, COUNT(DISTINCT d.parent) AS cases
 		FROM `tabClinic Consultation Diagnosis` d JOIN `tabClinic Consultation` c ON c.name = d.parent
-		WHERE c.consultation_date BETWEEN %(start)s AND %(end)s{_dept_sql(s, 'c.department')}
+		WHERE c.consultation_date BETWEEN %(start)s AND %(end)s{_dept_sql(s, 'c.department')}{_age_sql(s)}
 		GROUP BY d.diagnosis ORDER BY cases DESC LIMIT 10""",
 		_params(s), as_dict=True,
 	)
@@ -112,7 +120,7 @@ def _health(s):
 	rows = frappe.db.sql(
 		f"""SELECT d.diagnosis AS condition_name, DATE_FORMAT(c.consultation_date, '%%Y-%%m') AS ym, COUNT(DISTINCT d.parent) AS n
 		FROM `tabClinic Consultation Diagnosis` d JOIN `tabClinic Consultation` c ON c.name = d.parent
-		WHERE c.consultation_date BETWEEN %(start)s AND %(end)s{_dept_sql(s, 'c.department')}
+		WHERE c.consultation_date BETWEEN %(start)s AND %(end)s{_dept_sql(s, 'c.department')}{_age_sql(s)}
 		GROUP BY d.diagnosis, ym""", _params(s), as_dict=True,
 	)
 	table = defaultdict(lambda: Counter())
@@ -130,12 +138,12 @@ def _health(s):
 		r["average"] = round(r["total"] / months, 1)
 	prev = frappe.db.sql(
 		f"""SELECT DATE_FORMAT(c.consultation_date, '%%Y-%%m') AS ym, COUNT(DISTINCT c.name) AS n
-		FROM `tabClinic Consultation` c WHERE YEAR(c.consultation_date) = %(y)s{_dept_sql(s, 'c.department')} GROUP BY ym""",
+		FROM `tabClinic Consultation` c WHERE YEAR(c.consultation_date) = %(y)s{_dept_sql(s, 'c.department')}{_age_sql(s)} GROUP BY ym""",
 		{"y": s.year - 1, "dept": s.dept}, as_dict=True,
 	)
 	cur = frappe.db.sql(
 		f"""SELECT DATE_FORMAT(c.consultation_date, '%%Y-%%m') AS ym, COUNT(DISTINCT c.name) AS n
-		FROM `tabClinic Consultation` c WHERE YEAR(c.consultation_date) = %(y)s{_dept_sql(s, 'c.department')} GROUP BY ym""",
+		FROM `tabClinic Consultation` c WHERE YEAR(c.consultation_date) = %(y)s{_dept_sql(s, 'c.department')}{_age_sql(s)} GROUP BY ym""",
 		{"y": s.year, "dept": s.dept}, as_dict=True,
 	)
 	month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -317,11 +325,11 @@ def _departments():
 
 
 @frappe.whitelist()
-def dashboard(view="overview", year=None, month=None, from_date=None, to_date=None, department=None):
+def dashboard(view="overview", year=None, month=None, from_date=None, to_date=None, department=None, age_group=None):
 	require_any("consultation")
 	if view not in BUILDERS:
 		frappe.throw("Unknown view")
-	s = _scope(year, month, from_date, to_date, department)
+	s = _scope(year, month, from_date, to_date, department, age_group)
 	years = frappe.db.sql("SELECT DISTINCT YEAR(consultation_date) FROM `tabClinic Consultation` ORDER BY 1 DESC", pluck=True)
 	this = getdate(nowdate()).year
 	return {

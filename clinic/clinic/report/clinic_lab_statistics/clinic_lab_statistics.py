@@ -30,9 +30,29 @@ URINE = [
 ]
 
 
+# serology rows: (label, test types, the result parameters that read positive / reactive). The ANC Profile carries
+# HIV, VDRL and HBsAg too, so those count from it as well. SAT has its own section above.
+SEROLOGY = [
+	("HIV screening", ("HIV Screening (Rapid Test)", "ANC Profile"), ("hiv rapid test",)),
+	("VDRL (syphilis)", ("VDRL (Syphilis)", "ANC Profile"), ("vdrl",)),
+	("Hepatitis B (HBsAg)", ("Hepatitis B (HBsAg)", "ANC Profile"), ("hbsag",)),
+	("H. pylori", ("H. Pylori", "H. Pylori Ab"), ("h. pylori", "h. pylori ab")),
+	("Brucella (BAT)", ("BAT (Brucella Agglutination Test)",), ("brucella abortus", "brucella melitensis")),
+	("ASOT", ("ASOT",), ("asot",)),
+	("Rheumatoid factor (RF)", ("Rheumatoid Factor (RF)",), ("rf",)),
+]
+BLOOD_GROUPS = [f"{abo} {rh}" for abo in ("A", "B", "AB", "O") for rh in ("Rh Positive", "Rh Negative")]
+
+
+def positive(value):
+	"""Positive or Reactive (not Non-reactive)."""
+	v = (value or "").strip().lower()
+	return v.startswith("pos") or v.startswith("reactive")
+
+
 def execute(filters=None):
 	f = frappe._dict(filters or {})
-	note = _("Counts are of resulted tests in the period. Under 5 means younger than 5 years. Positive for SAT means any antigen reported other than negative. Urinalysis \"with\" counts tests where that parameter was reported as anything other than negative, nil or 0.")
+	note = _("Counts are of resulted tests in the period. Under 5 means younger than 5 years. Positive for SAT means any antigen reported other than negative. Serology counts a test once, positive if any of its antigens read positive or reactive; HIV, VDRL and HBsAg include those done in the ANC profile. Blood groups count the Blood Group & Rhesus test and the ANC profile. Urinalysis \"with\" counts tests where that parameter was reported as anything other than negative, nil or 0.")
 	return get_columns(), get_data(f), note, None
 
 
@@ -122,6 +142,28 @@ def get_data(f):
 	line("Tests done", len(rbs))
 	line("Low", sum(1 for i in rbs if (i.flag or "").lower() == "low" or (not i.flag and flt(i.value) < 3.9)))
 	line("High", sum(1 for i in rbs if (i.flag or "").lower() == "high" or (not i.flag and flt(i.value) > 7.8)))
+
+	# blood grouping (the Blood Group & Rhesus test and the ABO / Rhesus in the ANC profile)
+	grouped = []
+	for t in tests:
+		abo = next((i.value.strip().upper() for i in param(t, "abo group") if (i.value or "").strip()), None)
+		if abo:
+			rh = next((i.value.strip() for i in param(t, "rhesus") if (i.value or "").strip()), None)
+			grouped.append(f"{abo} {rh}" if rh else abo)
+	section("Blood grouping", len(grouped))
+	line("Tests done", len(grouped))
+	for group in BLOOD_GROUPS:
+		line(group.replace("Rh Positive", "Rh +ve").replace("Rh Negative", "Rh -ve"), grouped.count(group))
+	other = sum(1 for g in grouped if g not in BLOOD_GROUPS)
+	if other:
+		line("Rhesus not recorded", other)
+
+	# serology (SAT is above)
+	for label, types, names in SEROLOGY:
+		done = [t for t in tests if t.test_type in types and any((i.value or "").strip() for i in param(t, *names))]
+		section(label, len(done))
+		line("Tests done", len(done))
+		line("Positive / reactive", sum(1 for t in done if any(positive(i.value) for i in param(t, *names))))
 
 	# urinalysis (the Urinalysis test and the urinalysis in the ANC profile)
 	urine = [t for t in tests if t.test_type == "Urinalysis" or (t.test_type == "ANC Profile" and param(t, "pus cells", "glucose", "ketones"))]

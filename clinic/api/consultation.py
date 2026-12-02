@@ -27,7 +27,7 @@ TEXT_FIELDS = [
 	"referral_notes", "follow_up_date", "follow_up_reason",
 	"job_position", "fitness_status", "certificate_valid_until", "fitness_restrictions", "medical_remarks",
 ]
-CHECK_FIELDS = ["work_related", "refer_out", "follow_up_required", "ccc_client"]
+CHECK_FIELDS = ["work_related", "refer_out", "follow_up_required", "ccc_client", "same_illness_revisit"]
 INT_FIELDS = ["sick_leave_days", "light_duty_days"]
 
 
@@ -306,7 +306,21 @@ def workspace(visit):
 		),
 		"doctor": user_name(frappe.session.user),
 		"bill": billing.summary(visit),
+		"revisit": _revisit_offer(visit_doc, consultation),
 	}
+
+
+def _revisit_offer(visit_doc, consultation):
+	"""The earlier paid consultation a free same-illness revisit can hang on, or None when the patient does not qualify."""
+	c = consultation or {}
+	source = c.get("revisit_of") if c.get("same_illness_revisit") else billing.revisit_source(
+		visit_doc.patient, c.get("consultation_date") or visit_doc.visit_date, exclude=c.get("name"))
+	if not source:
+		return None
+	prev = frappe.db.get_value("Clinic Consultation", source, ["name", "consultation_date", "impression"], as_dict=True)
+	prev.diagnoses = frappe.get_all("Clinic Consultation Diagnosis", filters={"parent": source}, pluck="diagnosis")
+	prev.days = billing.REVISIT_DAYS
+	return prev
 
 
 def patient_history(patient, exclude_visit=None, limit=12):

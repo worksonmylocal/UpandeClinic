@@ -1,6 +1,8 @@
 import frappe
 from frappe import _
 
+from clinic.utils import age_group_sql
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -18,9 +20,8 @@ def get_columns():
 		{"label": _("Male"), "fieldname": "male", "fieldtype": "Int", "width": 70},
 		{"label": _("Female"), "fieldname": "female", "fieldtype": "Int", "width": 70},
 		{"label": _("Under 5"), "fieldname": "under_5", "fieldtype": "Int", "width": 80},
-		{"label": _("5-17"), "fieldname": "age_5_17", "fieldtype": "Int", "width": 70},
-		{"label": _("18-49"), "fieldname": "age_18_49", "fieldtype": "Int", "width": 70},
-		{"label": _("50+"), "fieldname": "age_50_plus", "fieldtype": "Int", "width": 70},
+		{"label": _("5-59"), "fieldname": "age_5_59", "fieldtype": "Int", "width": 70},
+		{"label": _("60+"), "fieldname": "age_60_plus", "fieldtype": "Int", "width": 70},
 		{"label": _("Occupational"), "fieldname": "is_occupational", "fieldtype": "Check", "width": 100},
 	]
 
@@ -35,6 +36,7 @@ def get_data(filters):
 	):
 		if filters.get(field):
 			conditions += f" AND {column} = %({field})s"
+	conditions += age_group_sql(filters.get("age_group"))
 	if filters.get("occupational_only"):
 		conditions += " AND dg.is_occupational = 1"
 
@@ -55,9 +57,8 @@ def get_data(filters):
 			{count("v.sex = 'Male'")} AS male,
 			{count("v.sex = 'Female'")} AS female,
 			{count("v.age_years < 5")} AS under_5,
-			{count("v.age_years BETWEEN 5 AND 17")} AS age_5_17,
-			{count("v.age_years BETWEEN 18 AND 49")} AS age_18_49,
-			{count("v.age_years >= 50")} AS age_50_plus
+			{count("v.age_years BETWEEN 5 AND 59")} AS age_5_59,
+			{count("v.age_years >= 60")} AS age_60_plus
 		FROM `tabClinic Consultation Diagnosis` d
 		JOIN `tabClinic Consultation` c ON c.name = d.parent AND d.parenttype = 'Clinic Consultation'
 		JOIN `tabClinic Visit` v ON v.name = c.visit

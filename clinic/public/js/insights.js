@@ -206,7 +206,7 @@
     $("#f-year").innerHTML = `<option value="${thisYear}">${thisYear}</option>`;
 
     const filters = () => ({
-        year: $("#f-year").value, month: $("#f-month").value, from_date: $("#f-from").value, to_date: $("#f-to").value, department: $("#f-dept").value,
+        year: $("#f-year").value, month: $("#f-month").value, from_date: $("#f-from").value, to_date: $("#f-to").value, department: $("#f-dept").value, age_group: $("#f-age").value,
     });
 
     async function load() {
@@ -236,7 +236,7 @@
         try { localStorage.setItem("clinic.insights.view", current); } catch (e) { /* ignore */ }
         load();
     }));
-    ["#f-year", "#f-month", "#f-dept"].forEach((s) => $(s).addEventListener("change", () => { if (s !== "#f-dept") { $("#f-from").value = $("#f-to").value = ""; } load(); }));
+    ["#f-year", "#f-month", "#f-dept", "#f-age"].forEach((s) => $(s).addEventListener("change", () => { if (s === "#f-year" || s === "#f-month") { $("#f-from").value = $("#f-to").value = ""; } load(); }));
     ["#f-from", "#f-to"].forEach((s) => $(s).addEventListener("change", load));
     $("#f-clear").addEventListener("click", () => { $("#f-from").value = $("#f-to").value = ""; load(); });
     $("#refresh").addEventListener("click", () => { load(); toast("Refreshed"); });
@@ -245,7 +245,8 @@
         const csv = VIEWS[current].csv(last).map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
-        a.download = `clinic-insights-${current}-${new Date().toISOString().slice(0, 10)}.csv`;
+        const age = $("#f-age").value ? "-" + $("#f-age").value.toLowerCase().replace(/ /g, "-") : "";
+        a.download = `clinic-insights-${current}${age}-${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(a.href);
     });

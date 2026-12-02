@@ -327,6 +327,7 @@
             </div>
             ${tbBar(c.tb_screening, locked)}
             ${cccBar(c, locked)}
+            ${revisitBar(c, ws.revisit, locked)}
             <div class="ws">
                 <div class="card" id="ws-form">
                     <div class="subtabs" id="subtabs">
@@ -460,6 +461,27 @@
         </div>`;
     }
 
+    function revisitBar(c, prev, locked) {
+        if (!prev) return "";
+        const what = prev.diagnoses.length ? prev.diagnoses.join(", ") : (prev.impression || "no diagnosis recorded");
+        return `<div class="cccbar ${c.same_illness_revisit ? "on" : ""}">
+            <div class="tbbar__head"><h3>Revisit</h3><span>Farm employee seen on ${esc(dateOf(prev.consultation_date))} for ${esc(what)}</span></div>
+            <label class="cccbox"><input type="checkbox" id="revisit-box" ${c.same_illness_revisit ? "checked" : ""} ${locked ? "disabled" : ""}>
+                <span class="cccbox__mark"></span>
+                <span class="cccbox__text"><b>Same illness</b><small>${c.same_illness_revisit ? "No consultation fee: it was paid at the first visit. Tests and drugs are still charged." : `Tick when the patient is back for the same illness (within ${prev.days} days): no consultation fee is charged again.`}</small></span></label>
+        </div>`;
+    }
+
+    async function toggleRevisit(box) {
+        const on = box.checked ? 1 : 0;
+        try {
+            await save(false);
+            await call("consultation.save", { name: ws.consultation.name, data: { same_illness_revisit: on } });
+            toast(on ? "Same-illness revisit: no consultation fee" : "Revisit mark removed");
+            renderWorkspace(await call("consultation.workspace", { visit: ws.visit.name }));
+        } catch (e) { box.checked = !on; }
+    }
+
     async function toggleCcc(box) {
         const on = box.checked ? 1 : 0;
         try {
@@ -515,6 +537,7 @@
     function bindWorkspace(root, locked, isEmp) {
         $$("[data-tb]", root).forEach((b) => b.addEventListener("click", () => chooseTb(Number(b.dataset.tb))));
         $("#ccc-box", root)?.addEventListener("change", (e) => toggleCcc(e.target));
+        $("#revisit-box", root)?.addEventListener("change", (e) => toggleRevisit(e.target));
         if (isEmp) bindLeaveBox(root);
         $$(".subtab", root).forEach((b) => b.addEventListener("click", () => {
             $$(".subtab", root).forEach((x) => x.classList.toggle("on", x === b));

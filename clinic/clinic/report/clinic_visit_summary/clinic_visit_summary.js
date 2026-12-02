@@ -22,6 +22,12 @@ frappe.query_reports["Clinic Visit Summary"] = {
 			description: __("Leave blank to show both"),
 		},
 		{
+			fieldname: "age_group",
+			label: __("Age"),
+			fieldtype: "Select",
+			options: ["", "Under 5 years", "5 years and over", "60 years and over"],
+		},
+		{
 			fieldname: "group_by",
 			label: __("Group By"),
 			fieldtype: "Select",

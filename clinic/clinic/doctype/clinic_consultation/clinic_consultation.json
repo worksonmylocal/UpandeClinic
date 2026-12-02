@@ -26,6 +26,8 @@
 		"tb_screening_code",
 		"section_ccc",
 		"ccc_client",
+		"same_illness_revisit",
+		"revisit_of",
 		"hts_status",
 		"tab_4",
 		"presenting_complaint",
@@ -558,6 +560,22 @@
 			"description": "Tick for a patient who came for HIV medication from the Comprehensive Care Centre. No consultation fee is charged."
 		},
 		{
+			"fieldname": "same_illness_revisit",
+			"fieldtype": "Check",
+			"label": "Revisit for the same illness (no consultation fee)",
+			"no_copy": 1,
+			"description": "Farm employees only: back within 4 days of a paid consultation for the same illness. The consultation fee is not charged again."
+		},
+		{
+			"fieldname": "revisit_of",
+			"fieldtype": "Link",
+			"label": "Revisit of",
+			"options": "Clinic Consultation",
+			"read_only": 1,
+			"no_copy": 1,
+			"depends_on": "same_illness_revisit"
+		},
+		{
 			"fieldname": "hts_status",
 			"fieldtype": "Select",
 			"label": "HTS Referral",
@@ -567,7 +585,7 @@
 		}
 	],
 	"links": [],
-	"modified": "2026-11-19 16:00:00.000000",
+	"modified": "2026-12-02 23:30:00.000000",
 	"modified_by": "Administrator",
 	"module": "Clinic",
 	"name": "Clinic Consultation",

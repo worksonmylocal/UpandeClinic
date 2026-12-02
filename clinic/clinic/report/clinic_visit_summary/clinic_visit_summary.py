@@ -1,6 +1,8 @@
 import frappe
 from frappe import _
 
+from clinic.utils import age_group_sql
+
 PERIODS = {
 	"Daily": "DATE(v.visit_date)",
 	"Weekly": "DATE_FORMAT(v.visit_date, '%%x-W%%v')",
@@ -23,6 +25,8 @@ def get_columns():
 		{"label": _("Male"), "fieldname": "male", "fieldtype": "Int", "width": 80},
 		{"label": _("Female"), "fieldname": "female", "fieldtype": "Int", "width": 80},
 		{"label": _("Under 5"), "fieldname": "under_5", "fieldtype": "Int", "width": 80},
+		{"label": _("5-59"), "fieldname": "age_5_59", "fieldtype": "Int", "width": 70},
+		{"label": _("60+"), "fieldname": "age_60_plus", "fieldtype": "Int", "width": 70},
 		{"label": _("Referred In"), "fieldname": "referred_in", "fieldtype": "Int", "width": 100},
 		{"label": _("Follow-ups"), "fieldname": "follow_ups", "fieldtype": "Int", "width": 100},
 		{"label": _("Lab Only"), "fieldname": "lab_only", "fieldtype": "Int", "width": 90},
@@ -34,6 +38,7 @@ def get_data(filters):
 	conditions = ""
 	if filters.get("patient_type"):
 		conditions += " AND v.patient_type = %(patient_type)s"
+	conditions += age_group_sql(filters.get("age_group"))
 	return frappe.db.sql(
 		f"""
 		SELECT
@@ -44,6 +49,8 @@ def get_data(filters):
 			SUM(v.sex = 'Male') AS male,
 			SUM(v.sex = 'Female') AS female,
 			SUM(v.age_years < 5) AS under_5,
+			SUM(v.age_years BETWEEN 5 AND 59) AS age_5_59,
+			SUM(v.age_years >= 60) AS age_60_plus,
 			SUM(v.visit_source = 'Referral In') AS referred_in,
 			SUM(v.visit_source = 'Follow-up') AS follow_ups,
 			SUM(v.visit_purpose = 'Lab Only') AS lab_only

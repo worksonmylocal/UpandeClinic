@@ -12,15 +12,16 @@ PT = {"fieldname": "patient_type", "label": "Patient type", "type": "select", "o
 FARM = {"fieldname": "employer", "label": "Farm", "type": "farm"}
 FROM, TO = {"fieldname": "from_date", "label": "From", "type": "date", "default": "month_start"}, {"fieldname": "to_date", "label": "To", "type": "date", "default": "today"}
 DATES = [FROM, TO]
+AGE = {"fieldname": "age_group", "label": "Age", "type": "select", "options": ["", "Under 5 years", "5 years and over", "60 years and over"]}
 
 # group, report (as named in Frappe), what it shows, the filters it takes, wide (printed landscape)
 REPORTS = [
-	("Visits & clinical", "Clinic Visit Summary", "Visits over time by patient type.", DATES + [PT, {"fieldname": "group_by", "label": "Group by", "type": "select", "options": ["Daily", "Weekly", "Monthly"], "default": "Daily"}], False),
+	("Visits & clinical", "Clinic Visit Summary", "Visits over time by patient type and age.", DATES + [PT, AGE, {"fieldname": "group_by", "label": "Group by", "type": "select", "options": ["Daily", "Weekly", "Monthly"], "default": "Daily"}], False),
 	("Visits & clinical", "Clinic Attendance Summary", "Antenatal, MCH & postnatal and TB clinic attendances.", DATES + [PT, {"fieldname": "clinic_unit", "label": "Clinic", "type": "select", "options": ["", "Antenatal Clinic", "MCH & Postnatal Clinic", "TB Clinic"]}], True),
-	("Visits & clinical", "Clinic Morbidity Report", "Diagnoses by category, for the period.", DATES + [PT, {"fieldname": "diagnosis_type", "label": "Diagnosis type", "type": "select", "options": ["", "Provisional", "Confirmed"]}], False),
+	("Visits & clinical", "Clinic Morbidity Report", "Outpatient diagnoses for the period, by sex and age (under 5, 5-59, 60+).", DATES + [PT, AGE, {"fieldname": "diagnosis_type", "label": "Diagnosis type", "type": "select", "options": ["", "Provisional", "Confirmed"]}], False),
 	("Visits & clinical", "Clinic Referral Register", "Patients referred in and out.", DATES + [PT, {"fieldname": "direction", "label": "Direction", "type": "select", "options": ["", "In", "Out"]}], True),
 	("Visits & clinical", "Clinic Lab Test Summary", "Laboratory tests done and their results.", DATES + [PT], True),
-	("Visits & clinical", "Clinic Lab Statistics", "Malaria, SAT, Hb, RBS and urinalysis: tests done and how many were positive, low or high.", DATES + [PT], False),
+	("Visits & clinical", "Clinic Lab Statistics", "Malaria, SAT, Hb, RBS, blood grouping, serology and urinalysis: tests done and how many were positive, low or high.", DATES + [PT], False),
 	("Visits & clinical", "TB Screening Register", "TB screening outcomes.", DATES + [PT, {"fieldname": "source", "label": "Seen at", "type": "select", "options": ["", "Consultation", "Antenatal Clinic", "MCH & Postnatal Clinic", "TB Clinic"]}], True),
 	("Visits & clinical", "Clinic Incident Report", "Accidents and incidents reported.", DATES + [PT, {"fieldname": "work_related", "label": "Work-related only", "type": "check"}], True),
 	("Mother & child", "CWC Register", "Children registered at the child welfare clinic.", [

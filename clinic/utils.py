@@ -39,11 +39,13 @@ def age_text(date_of_birth, on=None):
 	return f"{max(days, 0)} day" + ("s" if days != 1 else "")
 
 
-def age_band_sql(column="v.age_years"):
-	"""SQL fragments for the standard reporting age bands."""
-	return {
-		"under_5": f"{column} < 5",
-		"age_5_17": f"{column} BETWEEN 5 AND 17",
-		"age_18_49": f"{column} BETWEEN 18 AND 49",
-		"age_50_plus": f"{column} >= 50",
-	}
+# the age groups the clinic reports outpatients by (MOH 705A is under 5, 705B is 5 and over)
+AGE_GROUPS = {"Under 5 years": ("<", 5), "5 years and over": (">=", 5), "60 years and over": (">=", 60)}
+
+
+def age_group_sql(group, column="v.age_years"):
+	"""' AND <column> <op> <years>' for one of AGE_GROUPS, or '' for all ages."""
+	if group not in AGE_GROUPS:
+		return ""
+	op, years = AGE_GROUPS[group]
+	return f" AND {column} {op} {years}"

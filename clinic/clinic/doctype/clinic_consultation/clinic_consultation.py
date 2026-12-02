@@ -35,11 +35,12 @@ class ClinicConsultation(Document):
 		self.validate_referral_and_follow_up()
 		self.validate_employee_fields()
 		self.validate_prescriptions()
+		self.validate_revisit()
 		self.tb_screening_code = cint((self.tb_screening or "0")[:1])
 
 	def on_update(self):
-		if self.has_value_changed("ccc_client") and not self.is_new():
-			billing.sync(self.visit, create=False)  # a CCC client carries no consultation fee
+		if not self.is_new() and (self.has_value_changed("ccc_client") or self.has_value_changed("same_illness_revisit")):
+			billing.sync(self.visit, create=False)  # a CCC client or same-illness revisit carries no consultation fee
 
 	def after_insert(self):
 		frappe.db.set_value("Clinic Visit", self.visit, "consultation", self.name)
@@ -47,6 +48,17 @@ class ClinicConsultation(Document):
 		billing.add_consultation_fee(self)
 
 	# ------------------------------------------------------------ validation
+	def validate_revisit(self):
+		if not self.same_illness_revisit:
+			self.revisit_of = None
+			return
+		if not self.has_value_changed("same_illness_revisit") and self.revisit_of:
+			return  # already accepted; keep it even after the 4 days have passed
+		source = billing.revisit_source(self.patient, self.consultation_date, exclude=self.name)
+		if not source:
+			frappe.throw(_("A free revisit is only for a farm employee back within {0} days of a paid consultation.").format(billing.REVISIT_DAYS))
+		self.revisit_of = source
+
 	def validate_visit(self):
 		if not self.is_new():
 			return

@@ -11,7 +11,7 @@ dispensed) using the current prices, so nothing depends on the order things were
 import frappe
 from frappe import _
 from frappe.model.naming import make_autoname
-from frappe.utils import cint, flt, now_datetime
+from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime
 
 ORDER = {"Consultation": 0, "Visit Fee": 1, "Procedure": 2, "Lab Test": 3, "Drug": 4}
 
@@ -74,6 +74,25 @@ FP_REMOVALS = (
 	("implant1_action", "Norplan removal"), ("implant2_action", "Norplan removal"),
 	("iucd_copper_action", "IUCD removal"), ("iucd_hormonal_action", "IUCD removal"),
 )
+
+
+# ---------------------------------------------------------------- revisits
+REVISIT_DAYS = 4  # a farm employee back for the same illness within this many days pays no consultation fee again
+
+
+def revisit_source(patient, on=None, exclude=None):
+	"""The consultation a free same-illness revisit hangs on: the patient's latest charged consultation in the last
+	REVISIT_DAYS days. Employees of the farms only; the days count from that original visit, so revisits do not chain."""
+	if frappe.db.get_value("Clinic Patient", patient, "patient_type") != "Employee":
+		return None
+	on = get_datetime(on or now_datetime())
+	filters = {
+		"patient": patient, "consultation_type": "Consultation", "same_illness_revisit": 0, "ccc_client": 0,
+		"consultation_date": ["between", [f"{add_days(getdate(on), -REVISIT_DAYS)} 00:00:00", on]],
+	}
+	if exclude:
+		filters["name"] = ["!=", exclude]
+	return frappe.db.get_value("Clinic Consultation", filters, "name", order_by="consultation_date desc")
 
 
 # ---------------------------------------------------------------- how a visit is billed
@@ -144,10 +163,13 @@ def desired_lines(visit):
 	purpose = frappe.db.get_value("Clinic Visit", visit, "visit_purpose")
 	consultation = frappe.db.get_value("Clinic Visit", visit, "consultation")
 	if consultation:
-		kind, ccc = frappe.db.get_value("Clinic Consultation", consultation, ["consultation_type", "ccc_client"]) or (None, 0)
+		kind, ccc, revisit = frappe.db.get_value(
+			"Clinic Consultation", consultation, ["consultation_type", "ccc_client", "same_illness_revisit"]
+		) or (None, 0, 0)
 		kind = kind or "Consultation"
 		label = _("Consultation fee") if kind == "Consultation" else _(kind)
-		if not ccc:  # CCC clients get their HIV care elsewhere: no consultation fee
+		# CCC clients get their HIV care elsewhere, and a same-illness revisit was paid for at the first visit
+		if not ccc and not revisit:
 			lines[("Clinic Consultation", consultation)] = ("Consultation", label, 1, consultation_price(kind))
 	attendance_name = frappe.db.get_value("Clinic Visit", visit, "attendance")
 	procedures = procedure_prices()
