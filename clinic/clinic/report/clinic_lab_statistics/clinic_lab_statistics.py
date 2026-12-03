@@ -30,16 +30,28 @@ URINE = [
 ]
 
 
-# serology rows: (label, test types, the result parameters that read positive / reactive). The ANC Profile carries
-# HIV, VDRL and HBsAg too, so those count from it as well. SAT has its own section above.
+# serology rows in the order of the MOH 706 form: (label, test types, the result parameters that read positive /
+# reactive). The ANC Profile carries HIV, VDRL and HBsAg too, so those count from it as well. SAT has its own section.
 SEROLOGY = [
-	("HIV screening", ("HIV Screening (Rapid Test)", "ANC Profile"), ("hiv rapid test",)),
 	("VDRL (syphilis)", ("VDRL (Syphilis)", "ANC Profile"), ("vdrl",)),
-	("Hepatitis B (HBsAg)", ("Hepatitis B (HBsAg)", "ANC Profile"), ("hbsag",)),
-	("H. pylori", ("H. Pylori", "H. Pylori Ab"), ("h. pylori", "h. pylori ab")),
-	("Brucella (BAT)", ("BAT (Brucella Agglutination Test)",), ("brucella abortus", "brucella melitensis")),
 	("ASOT", ("ASOT",), ("asot",)),
+	("HIV", ("HIV Screening (Rapid Test)", "ANC Profile"), ("hiv rapid test",)),
+	("Brucella (BAT)", ("BAT (Brucella Agglutination Test)",), ("brucella abortus", "brucella melitensis")),
 	("Rheumatoid factor (RF)", ("Rheumatoid Factor (RF)",), ("rf",)),
+	("Helicobacter pylori", ("H. Pylori", "H. Pylori Ab"), ("h. pylori", "h. pylori ab")),
+	("Hepatitis B (HBsAg)", ("Hepatitis B (HBsAg)", "ANC Profile"), ("hbsag",)),
+	("HCG (pregnancy test)", ("Pregnancy Test (UPT)",), ("upt",)),
+]
+# stool examination, as on the MOH 706 form: what the lab writes under Ova / Cysts / Parasites, matched by name
+STOOL = "Stool Analysis"
+STOOL_ORGANISMS = [
+	("Taenia spp.", ("taenia",)),
+	("Hymenolepis nana", ("hymenolepis", "h. nana", "h.nana")),
+	("Hookworm", ("hookworm", "ancylostoma", "necator")),
+	("Roundworms", ("roundworm", "ascaris", "lumbricoides")),
+	("S. mansoni", ("mansoni", "schistosoma")),
+	("Trichuris trichiura", ("trichuris", "trichiura", "whipworm")),
+	("Amoeba", ("amoeb", "entamoeba", "histolytica")),
 ]
 BLOOD_GROUPS = [f"{abo} {rh}" for abo in ("A", "B", "AB", "O") for rh in ("Rh Positive", "Rh Negative")]
 
@@ -52,7 +64,7 @@ def positive(value):
 
 def execute(filters=None):
 	f = frappe._dict(filters or {})
-	note = _("Counts are of resulted tests in the period. Under 5 means younger than 5 years. Positive for SAT means any antigen reported other than negative. Serology counts a test once, positive if any of its antigens read positive or reactive; HIV, VDRL and HBsAg include those done in the ANC profile. Blood groups count the Blood Group & Rhesus test and the ANC profile. Urinalysis \"with\" counts tests where that parameter was reported as anything other than negative, nil or 0.")
+	note = _("Counts are of resulted tests in the period. Under 5 means younger than 5 years. Positive for SAT means any antigen reported other than negative. Stool examination counts the organisms the lab wrote under Ova / Cysts / Parasites. Serology counts a test once, positive if any of its antigens read positive or reactive; HIV, VDRL and HBsAg include those done in the ANC profile; HCG is the pregnancy test. Blood groups count the Blood Group & Rhesus test and the ANC profile. Urinalysis \"with\" counts tests where that parameter was reported as anything other than negative, nil or 0.")
 	return get_columns(), get_data(f), note, None
 
 
@@ -67,7 +79,7 @@ def get_columns():
 def present(value):
 	"""A result that reports something: not blank, not negative/nil, and not a bare zero count."""
 	v = (value or "").strip().lower()
-	if v in NONE_WORDS:
+	if v in NONE_WORDS or v.startswith("no ") or v.startswith("not "):
 		return False
 	nums = re.findall(r"\d+(?:\.\d+)?", v)
 	if nums and re.fullmatch(r"[\d\s.\-/a-z]*", v) and max(flt(n) for n in nums) == 0:
@@ -104,18 +116,30 @@ def get_data(f):
 	def age_band(t):
 		return None if t.age_years is None else ("u5" if t.age_years < 5 else "o5")
 
-	# malaria
-	mal = [t for t in tests if t.test_type in MALARIA]
+	# malaria: blood slide and RDT apart, each under 5 and 5 and above, as on the MOH 706 form
 	def malaria_pos(t):
-		return any((i.value or "").strip().lower().startswith("pos") or (i.flag or "").lower() == "positive"
+		return any((i.value or "").strip().lower().startswith(("pos", "mps seen")) or (i.flag or "").lower() == "positive"
 			for i in param(t, "malaria parasites", "malaria rdt"))
-	for label, band in (("Malaria, under 5 years", "u5"), ("Malaria, 5 years and above", "o5"), ("Malaria, age not recorded", None)):
-		group = [t for t in mal if age_band(t) == band]
-		if band is None and not group:
-			continue
-		section(label, len(group))
-		line("Tests done", len(group))
-		line("Positive", sum(1 for t in group if malaria_pos(t)))
+	for kind, test_type in (("Malaria BS", MALARIA[0]), ("Malaria RDT", MALARIA[1])):
+		mal = [t for t in tests if t.test_type == test_type]
+		for label, band in ((f"{kind}, under 5 years", "u5"), (f"{kind}, 5 years and above", "o5"), (f"{kind}, age not recorded", None)):
+			group = [t for t in mal if age_band(t) == band]
+			if band is None and not group:
+				continue
+			section(label, len(group))
+			line("Tests done", len(group))
+			line("Positive", sum(1 for t in group if malaria_pos(t)))
+
+	# stool examination
+	stool = [t for t in tests if t.test_type == STOOL]
+	found = [" ".join((i.value or "").lower() for i in param(t, "ova / cysts / parasites") if present(i.value)) for t in stool]
+	section("Stool examination", len(stool))
+	line("Tests done", len(stool))
+	for label, words in STOOL_ORGANISMS:
+		line(label, sum(1 for f in found if any(w in f for w in words)))
+	other = sum(1 for f in found if f and not any(w in f for _, words in STOOL_ORGANISMS for w in words))
+	if other:
+		line("Other parasites seen", other)
 
 	# salmonella antigen test
 	sat = [t for t in tests if t.test_type == SAT]

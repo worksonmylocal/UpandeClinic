@@ -53,6 +53,33 @@
             csv: (d) => [["Figure", "Value"], ...Object.entries(d.kpis).map(([k, v]) => [k.replace(/_/g, " "), v]), [], ["Condition", "Cases", "Share %"], ...d.top_cases.map((r) => [r.condition, r.cases, r.share])],
         },
 
+        outpatient: {
+            label: "Outpatient",
+            render(d) {
+                const cols = ["male_new", "male_revisit", "female_new", "female_revisit", "total"];
+                const body = d.by_age.map((r) => `<tr${r.label === "Total" ? ' class="total-row"' : ""}><td><b>${esc(r.label)}</b></td>${cols.map((k) => `<td class="num">${r.label === "Total" || k === "total" ? `<b>${num(r[k])}</b>` : num(r[k])}</td>`).join("")}</tr>`);
+                return `<div class="kpi-grid" id="op-kpis"></div>
+                    <div class="card"><div class="card__head"><h3>Outpatients by Age, Sex and Visit</h3><span class="meta">Revisit = back for the same illness, or booked in as a follow-up</span></div>
+                    <div class="tscroll"><table class="dtable"><tr><th rowspan="2">Age</th><th colspan="2" style="text-align:center">Male</th><th colspan="2" style="text-align:center">Female</th><th rowspan="2" class="num">Total</th></tr>
+                    <tr><th class="num">New</th><th class="num">Revisit</th><th class="num">New</th><th class="num">Revisit</th></tr>${body.join("")}</table></div></div>
+                    ${pair(chartCard("c-op", "Outpatients by Month"), table("Services Given", ["Service", "#Patients"], d.services.map((r) => row([esc(r.label), N(num(r.value))])), "Nothing recorded in this period."))}`;
+            },
+            afterRender(d) {
+                const k = d.kpis;
+                kpis($("#op-kpis"), [
+                    { label: "Outpatients", value: num(k.total), cls: "good" }, { label: "Male", value: num(k.male) }, { label: "Female", value: num(k.female) },
+                    { label: "New", value: num(k.new) }, { label: "Revisits", value: num(k.revisit) },
+                ]);
+            },
+            draw(d) {
+                const m = d.by_month;
+                barOf("c-op", m.labels, [{ label: "Male", values: m.male }, { label: "Female", values: m.female }], { stacked: true });
+            },
+            csv: (d) => [["Age", "Male new", "Male revisit", "Female new", "Female revisit", "Total"], ...d.by_age.map((r) => [r.label, r.male_new, r.male_revisit, r.female_new, r.female_revisit, r.total]),
+                [], ["Service", "Patients"], ...d.services.map((r) => [r.label, r.value]),
+                [], ["Month", "Male", "Female", "New", "Revisit"], ...d.by_month.labels.map((l, i) => [l, d.by_month.male[i], d.by_month.female[i], d.by_month.new[i], d.by_month.revisit[i]])],
+        },
+
         health: {
             label: "Disease & Health",
             render(d) {

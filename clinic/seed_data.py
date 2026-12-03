@@ -41,7 +41,7 @@ LAB_TEST_TYPES = [
 		"sample_type": "Serum",
 		"performed_where": "Onsite",
 		"parameters": [
-			{"parameter": "RF", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "RF", "result_type": "Qualitative", "unit": "", "options": "Non-reactive\nReactive"},
 			{"parameter": "Titre", "result_type": "Text", "unit": ""},
 		],
 	},
@@ -51,9 +51,9 @@ LAB_TEST_TYPES = [
 		"sample_type": "Serum",
 		"performed_where": "Onsite",
 		"parameters": [
-			{"parameter": "Brucella Abortus", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "Brucella Abortus", "result_type": "Qualitative", "unit": "", "options": "Non-reactive\nReactive"},
 			{"parameter": "Abortus Titre", "result_type": "Text", "unit": ""},
-			{"parameter": "Brucella Melitensis", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "Brucella Melitensis", "result_type": "Qualitative", "unit": "", "options": "Non-reactive\nReactive"},
 			{"parameter": "Melitensis Titre", "result_type": "Text", "unit": ""},
 		],
 	},
@@ -63,7 +63,7 @@ LAB_TEST_TYPES = [
 		"sample_type": "Blood",
 		"performed_where": "Onsite",
 		"parameters": [
-			{"parameter": "Malaria Parasites", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "Malaria Parasites", "result_type": "Qualitative", "unit": "", "options": "No MPs seen\nMPs seen"},
 			{"parameter": "Species", "result_type": "Text", "unit": ""},
 			{"parameter": "Density", "result_type": "Text", "unit": ""},
 		],
@@ -118,10 +118,10 @@ LAB_TEST_TYPES = [
 		"sample_type": "Serum",
 		"performed_where": "Onsite",
 		"parameters": [
-			{"parameter": "S. Typhi O", "result_type": "Text", "unit": ""},
-			{"parameter": "S. Typhi H", "result_type": "Text", "unit": ""},
-			{"parameter": "S. Paratyphi AH", "result_type": "Text", "unit": ""},
-			{"parameter": "S. Paratyphi BH", "result_type": "Text", "unit": ""},
+			{"parameter": "S. Typhi O", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "S. Typhi H", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "S. Paratyphi AH", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "S. Paratyphi BH", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
 		],
 	},
 	{
@@ -139,7 +139,7 @@ LAB_TEST_TYPES = [
 		"sample_type": "Serum",
 		"performed_where": "Onsite",
 		"parameters": [
-			{"parameter": "ASOT", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "ASOT", "result_type": "Qualitative", "unit": "", "options": "Non-reactive\nReactive"},
 			{"parameter": "Titre", "result_type": "Text", "unit": "IU/mL"},
 		],
 	},
@@ -167,7 +167,7 @@ LAB_TEST_TYPES = [
 		"sample_type": "Serum",
 		"performed_where": "Onsite",
 		"parameters": [
-			{"parameter": "HBsAg", "result_type": "Qualitative", "unit": "", "options": "Non-reactive\nReactive"},
+			{"parameter": "HBsAg", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
 		],
 	},
 	{

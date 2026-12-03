@@ -6,8 +6,10 @@ from frappe.utils import getdate, now_datetime, nowdate
 from clinic import billing
 from clinic.clinic.doctype.clinic_visit.clinic_visit import CLOSED_STATUSES, set_visit_status
 
-POSITIVE = {"positive", "reactive", "present", "seen", "detected"}
-NEGATIVE = {"negative", "non-reactive", "nonreactive", "absent", "not seen", "not detected", "nil"}
+POSITIVE = {"positive", "reactive", "present", "seen", "detected", "mps seen"}
+NEGATIVE = {"negative", "non-reactive", "nonreactive", "absent", "not seen", "not detected", "nil", "no mps seen"}
+# parameters only filled in when another reads a given value: {parameter: (depends on, value)}
+SHOWN_WHEN = {"Species": ("Malaria Parasites", "MPs seen"), "Density": ("Malaria Parasites", "MPs seen")}
 PENDING = ["Requested", "Sample Collected"]
 
 
@@ -74,8 +76,12 @@ class ClinicLabTest(Document):
 		return any((r.value or "").strip() for r in self.results)
 
 	def evaluate_results(self):
+		by_name = {r.parameter: (r.value or "").strip() for r in self.results}
 		for row in self.results:
 			value = (row.value or "").strip()
+			rule = SHOWN_WHEN.get(row.parameter)
+			if rule and rule[0] in by_name and by_name[rule[0]].lower() != rule[1].lower():
+				value = ""  # e.g. no species or density when no MPs were seen
 			row.value = value
 			row.reference = self.reference_text(row)
 			row.flag = self.flag_for(row, value) if value else ""

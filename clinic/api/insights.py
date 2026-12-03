@@ -11,7 +11,7 @@ from frappe.utils import add_months, flt, get_first_day, get_last_day, getdate, 
 from clinic.api.common import require_any
 from clinic.utils import AGE_GROUPS, age_group_sql
 
-VIEWS = ("overview", "health", "visits", "sickoff", "cost", "lab", "accidents")
+VIEWS = ("overview", "outpatient", "health", "visits", "sickoff", "cost", "lab", "accidents")
 MAX_ROWS = 15
 
 
@@ -317,7 +317,69 @@ def _accidents(s):
 	}
 
 
-BUILDERS = {"overview": _overview, "health": _health, "visits": _visits, "sickoff": _sickoff, "cost": _cost, "lab": _lab, "accidents": _accidents}
+def _outpatient(s):
+	"""Outpatient consultations (not employment medicals, not the MCH / ANC / TB clinics): sex, new or revisit, age
+	group, and the services given. A revisit is a same-illness revisit or a visit booked in as a follow-up."""
+	rows = frappe.db.sql(
+		f"""SELECT c.name, c.visit, c.consultation_date, c.sex, c.age_years, c.refer_out,
+			(c.same_illness_revisit = 1 OR v.visit_source = 'Follow-up') AS revisit
+		FROM `tabClinic Consultation` c JOIN `tabClinic Visit` v ON v.name = c.visit
+		WHERE c.consultation_date BETWEEN %(start)s AND %(end)s AND c.consultation_type = 'Consultation'
+			AND IFNULL(v.service_point, 'Consultation') = 'Consultation'{_dept_sql(s, 'c.department')}{_age_sql(s)}""",
+		_params(s), as_dict=True,
+	)
+	names = [r.name for r in rows] or [""]
+	procedures = frappe.db.sql(
+		"""SELECT `procedure` AS name, parent, qty FROM `tabClinic Procedure Done`
+		WHERE parenttype = 'Clinic Consultation' AND parent IN %(n)s""", {"n": names}, as_dict=True,
+	)
+	injected = set(frappe.db.sql(
+		"""SELECT DISTINCT parent FROM `tabClinic Prescription Item` WHERE parent IN %(n)s AND route IN ('IM', 'IV', 'SC', 'Subcutaneous')""",
+		{"n": names}, pluck=True,
+	))
+	injected |= {p.parent for p in procedures if "injection" in (p.name or "").lower()}
+
+	def did(*words):  # patients given a procedure whose name has one of these words
+		return len({p.parent for p in procedures if any(w in (p.name or "").lower() for w in words)})
+
+	sex = lambda r: "female" if (r.sex or "").lower() == "female" else "male" if (r.sex or "").lower() == "male" else "other"  # noqa: E731
+	bands = [("Under 5 years", lambda a: a is not None and a < 5), ("5 to 59 years", lambda a: a is not None and 5 <= a < 60),
+		("60 years and over", lambda a: a is not None and a >= 60), ("Age not recorded", lambda a: a is None)]
+	table = []
+	for label, inside in bands:
+		group = [r for r in rows if inside(r.age_years)]
+		if label == "Age not recorded" and not group:
+			continue
+		cell = lambda sx, rv: sum(1 for r in group if sex(r) == sx and bool(r.revisit) == rv)  # noqa: E731
+		table.append({"label": label, "male_new": cell("male", False), "male_revisit": cell("male", True),
+			"female_new": cell("female", False), "female_revisit": cell("female", True), "total": len(group)})
+	table.append({"label": "Total", **{k: sum(t[k] for t in table) for k in ("male_new", "male_revisit", "female_new", "female_revisit", "total")}})
+	files = frappe.db.count("Clinic Patient", {"creation": ["between", _between(s)]})
+	return {
+		"kpis": {
+			"total": len(rows), "male": sum(1 for r in rows if sex(r) == "male"), "female": sum(1 for r in rows if sex(r) == "female"),
+			"new": sum(1 for r in rows if not r.revisit), "revisit": sum(1 for r in rows if r.revisit),
+		},
+		"by_age": table,
+		"services": [
+			{"label": "Stitching (suturing)", "value": did("sutur", "stitching")},
+			{"label": "Removal of stitches", "value": did("removal of stitches")},
+			{"label": "Dressing", "value": did("dressing")},
+			{"label": "Injections", "value": len(injected)},
+			{"label": "Referrals out", "value": sum(1 for r in rows if r.refer_out)},
+			{"label": "Medical records (new patient files opened)", "value": files},
+		],
+		"by_month": {
+			"labels": s.labels,
+			"male": _by_month(s, (r.consultation_date for r in rows if sex(r) == "male")),
+			"female": _by_month(s, (r.consultation_date for r in rows if sex(r) == "female")),
+			"new": _by_month(s, (r.consultation_date for r in rows if not r.revisit)),
+			"revisit": _by_month(s, (r.consultation_date for r in rows if r.revisit)),
+		},
+	}
+
+
+BUILDERS = {"overview": _overview, "outpatient": _outpatient, "health": _health, "visits": _visits, "sickoff": _sickoff, "cost": _cost, "lab": _lab, "accidents": _accidents}
 
 
 def _departments():

@@ -18,8 +18,10 @@
     let dash, filter = "all";
     const reportUrl = (visit) => `/clinic/report?visit=${encodeURIComponent(visit)}`;
     const referredPill = (r) => (r.lab_only ? " " + pill("Referred" + (r.referred_by ? " · " + r.referred_by : ""), "info") : "");
-    const POSITIVE = ["positive", "reactive", "present", "seen", "detected"];
-    const NEGATIVE = ["negative", "non-reactive", "nonreactive", "absent", "not seen", "not detected", "nil"];
+    const POSITIVE = ["positive", "reactive", "present", "seen", "detected", "mps seen"];
+    const NEGATIVE = ["negative", "non-reactive", "nonreactive", "absent", "not seen", "not detected", "nil", "no mps seen"];
+    // parameters only filled in when another reads a given value (kept in step with clinic_lab_test.py)
+    const SHOWN_WHEN = { Species: ["Malaria Parasites", "MPs seen"], Density: ["Malaria Parasites", "MPs seen"] };
 
     // ------------------------------------------------------------ dashboard
     async function loadAll() {
@@ -247,8 +249,19 @@
             head.addEventListener("click", () => toggleGroup(head));
             head.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleGroup(head); } });
         });
+        // species and density only once MPs are seen
+        const applyShownWhen = () => rows.forEach((r) => {
+            const rule = SHOWN_WHEN[r.parameter];
+            const src = rule && rows.find((x) => x.parameter === rule[0]);
+            if (!src) return;
+            const srcInp = $(`[data-res="${CSS.escape(src.name)}"]`, h.body);
+            const tr = $(`tr[data-row="${CSS.escape(r.name)}"]`, h.body);
+            if (tr) tr.hidden = String(srcInp ? srcInp.value : src.value || "").toLowerCase() !== rule[1].toLowerCase();
+        });
+        applyShownWhen();
         $$("[data-res]", h.body).forEach((inp) => {
             const upd = () => {
+                applyShownWhen();
                 const cell = $(`#flag-${CSS.escape(inp.dataset.res)}`, h.body);
                 const f = flagFor(byId[inp.dataset.res], inp.value);
                 cell.textContent = f; cell.className = "flagcell " + f;
