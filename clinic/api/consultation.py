@@ -24,11 +24,12 @@ TEXT_FIELDS = [
 	"current_medication", "drug_allergies", "family_history", "social_history", "occupational_history",
 	"general_examination", "systemic_examination", "investigations_notes", "management_plan",
 	"procedures_done", "patient_advice", "referral_facility", "referral_urgency", "referral_reason",
-	"referral_notes", "referral_addressed_to", "follow_up_date", "follow_up_reason",
+	"referral_notes", "referral_addressed_to", "follow_up_date",
+	"sick_leave_type", "sick_leave_from", "sick_leave_to", "follow_up_reason",
 	"job_position", "fitness_status", "certificate_valid_until", "fitness_restrictions", "medical_remarks",
 ]
 CHECK_FIELDS = ["work_related", "refer_out", "follow_up_required", "ccc_client", "same_illness_revisit"]
-INT_FIELDS = ["sick_leave_days", "light_duty_days"]
+INT_FIELDS = ["light_duty_days"]  # sick_leave_days is worked out from the sick leave dates
 
 
 @frappe.whitelist()
@@ -569,13 +570,17 @@ def set_tb_screening(name, code):
 
 
 @frappe.whitelist()
-def sick_leave_preview(patient, days=0, work_related=0):
-	"""What the HR leave will look like for a sick-off: balances plus how the days split."""
+def sick_leave_preview(patient, leave_type=None, from_date=None, to_date=None):
+	"""Sick leave balances in HR, and the days the chosen dates come to. None when the patient is not on HR."""
 	require("consultation")
 	from clinic import hr_leave
 
-	b = hr_leave.balances(patient)
+	b = hr_leave.balances(patient, from_date or None)
 	if not b:
 		return None
-	p = hr_leave.plan(patient, days, work_related)
-	return {"full": b["full"], "half": b["half"], "injury": b["injury"], "parts": p["parts"]}
+	out = {"full": b["full"], "half": b["half"], "days": None, "left": None}
+	if from_date and to_date and getdate(to_date) >= getdate(from_date):
+		out["days"] = hr_leave.leave_days(patient, leave_type, from_date, to_date)
+		if leave_type in hr_leave.LEAVE_TYPES:
+			out["left"] = b["full"] if leave_type == hr_leave.FULL else b["half"]
+	return out

@@ -58,7 +58,8 @@ def sick_sheet(visit):
 
 	sick_days = int((consultation or {}).get("sick_leave_days") or 0)
 	light_days = int((consultation or {}).get("light_duty_days") or 0)
-	off_from = getdate(seen_on)
+	off_from = getdate((consultation or {}).get("sick_leave_from") or seen_on)
+	off_to = getdate((consultation or {}).get("sick_leave_to") or add_days(off_from, max(sick_days, 1) - 1))
 
 	labs = []
 	for test in frappe.get_all(
@@ -114,8 +115,8 @@ def sick_sheet(visit):
 		"sick_days": sick_days,
 		"light_duty_days": light_days,
 		"off_from": str(off_from) if sick_days else None,
-		"off_to": str(add_days(off_from, sick_days - 1)) if sick_days else None,
-		"back_on": str(add_days(off_from, sick_days)) if sick_days else None,
+		"off_to": str(off_to) if sick_days else None,
+		"back_on": str(add_days(off_to, 1)) if sick_days else None,
 		"bill": billing.summary(visit),
 		"signer": _signer(seen_by),
 		"printed_by": user_name(frappe.session.user),

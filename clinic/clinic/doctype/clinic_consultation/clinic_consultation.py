@@ -127,8 +127,11 @@ class ClinicConsultation(Document):
 	def validate_employee_fields(self):
 		if self.patient_type != "Employee":
 			self.sick_leave_days = self.light_duty_days = 0
+			self.sick_leave_type = self.sick_leave_from = self.sick_leave_to = None
 			self.work_related = 0
 			self.occupational_history = None
+		else:
+			self.set_sick_leave_days()
 		if self.consultation_type not in MEDICAL_TYPES:
 			self.fitness_status = self.job_position = self.fitness_restrictions = None
 			self.certificate_valid_until = self.medical_remarks = None
@@ -237,7 +240,25 @@ class ClinicConsultation(Document):
 		self.validate_ready_to_close()
 		self.finalise("Completed")
 
+	def set_sick_leave_days(self):
+		"""Sick-off days come from the From/To dates (counted as HR counts them for the chosen leave type)."""
+		if self.get("hr_leave_applications"):  # already filed in HR: the type, dates and days are final
+			before = self.get_doc_before_save()
+			if before:
+				for f in ("sick_leave_type", "sick_leave_from", "sick_leave_to", "sick_leave_days"):
+					self.set(f, before.get(f))
+			return
+		if self.sick_leave_from and self.sick_leave_to:
+			if getdate(self.sick_leave_to) < getdate(self.sick_leave_from):
+				frappe.throw(_("The sick leave To date cannot be before the From date"))
+			self.sick_leave_days = cint(
+				hr_leave.leave_days(self.patient, self.sick_leave_type, self.sick_leave_from, self.sick_leave_to)
+			)
+		elif self.sick_leave_from or self.sick_leave_to or self.status != "Completed":
+			self.sick_leave_days = 0  # incomplete dates; older closed consultations keep their typed-in days
+
 	def validate_ready_to_close(self):
+		hr_leave.validate_before_close(self)
 		if not self.tb_screening:
 			frappe.throw(_("Record the TB screening (1-4) before closing the consultation"))
 		check_tb_test_sent(self)
@@ -253,11 +274,12 @@ class ClinicConsultation(Document):
 			frappe.throw(_("{0} lab test(s) are still awaiting results").format(pending))
 
 	def finalise(self, visit_status):
+		# sick leave goes to HR first: if HR refuses it (balance, overlap, setup), nothing is closed
+		hr_leave.file_for_consultation(self)
 		self.create_follow_up_appointment()
 		self.status = "Completed"
 		self.save()
 		set_visit_status(self.visit, visit_status)
-		hr_leave.file_for_consultation(self)
 
 	def create_follow_up_appointment(self):
 		if not self.follow_up_required or self.appointment:

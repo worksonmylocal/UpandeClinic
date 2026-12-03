@@ -424,10 +424,15 @@
                             </div>
                             ${c.appointment ? `<div class="printnote">Appointment ${esc(c.appointment)} has been booked.</div>` : ""}
                         </div>
-                        ${isEmp ? `<div class="subhead">Employee work status</div><div class="grid-2">
-                            ${field("sick_leave_days", "Sick-off days recommended", { type: "number", value: c.sick_leave_days || "", attrs: 'min="0"' })}
-                            ${field("light_duty_days", "Light duty days", { type: "number", value: c.light_duty_days || "", attrs: 'min="0"' })}</div>
-                            <div class="note" id="leave-box" style="display:none;margin-top:8px"></div>` : ""}
+                        ${isEmp ? `<div class="subhead">Employee work status</div>
+                            ${(() => { const filed = c.hr_leave_applications ? "disabled" : ""; return `<div class="grid-2">
+                            ${field("sick_leave_from", "Sick leave from", { type: "date", value: c.sick_leave_from, attrs: filed })}
+                            ${field("sick_leave_to", "Sick leave to", { type: "date", value: c.sick_leave_to, attrs: filed })}</div>
+                            <div class="grid-2">
+                            <div id="leave-type-wrap" style="display:none">${field("sick_leave_type", "Sick leave type", { type: "select", value: c.sick_leave_type || "", attrs: filed,
+                                options: [{ value: "", label: "Choose Full Pay or Half Pay" }, { value: "Sick Leave (Full Pay)", label: "Full Pay" }, { value: "Sick Leave (Half Pay)", label: "Half Pay" }] })}</div>
+                            ${field("light_duty_days", "Light duty days", { type: "number", value: c.light_duty_days || "", attrs: 'min="0"' })}</div>`; })()}
+                            <div class="liveinfo ok" id="leave-box" style="display:none;margin-top:8px"></div>` : ""}
                     </div>
                     <div class="subpanel" id="sp-inc"><div id="inc-box"></div></div>
                     </fieldset>
@@ -517,25 +522,59 @@
         if (code === 1) { const tab = $(".subtab[data-p=invest]"); if (tab) tab.click(); }
     }
 
-    /* Sick-leave balance from HR, and how the sick-off will be filed there when the consultation is closed */
+    /* Sick leave: the doctor picks Full/Half Pay and the dates; HR balances are shown, and the leave is
+       filed in HR as a submitted Leave Application when the consultation is closed */
     function bindLeaveBox(root) {
         const box = $("#leave-box", root), c = ws.consultation;
         if (!box) return;
+        const from = $("[data-f=sick_leave_from]", root), to = $("[data-f=sick_leave_to]", root), type = $("[data-f=sick_leave_type]", root);
+        const typeWrap = $("#leave-type-wrap", root);
+        const fmt = (n) => (Math.round(Number(n) * 100) / 100).toString();
+        const plural = (n) => `${fmt(n)} day${Number(n) === 1 ? "" : "s"}`;
+        const calendarDays = () => {
+            if (!from.value || !to.value) return null;
+            const d = Math.round((new Date(to.value) - new Date(from.value)) / 86400000) + 1;
+            return d > 0 ? d : null;
+        };
         let seq = 0;
-        const label = (t) => (t === "Sick Leave (Full Pay)" ? "Full Pay" : t === "Sick Leave (Half Pay)" ? "Half Pay" : t.replace("Sick Leave ", "").replace(/[()]/g, ""));
         async function refresh() {
-            if (c.hr_leave_applications) { box.style.display = "block"; box.innerHTML = `<b>Filed in HR</b><br>${esc(c.hr_leave_applications).replace(/\n/g, "<br>")}`; return; }
-            const days = Number(($("[data-f=sick_leave_days]", root) || {}).value || 0), wr = ($("[data-f=work_related]", root) || {}).checked ? 1 : 0, mine = ++seq;
+            if (c.hr_leave_applications) {
+                typeWrap.style.display = c.sick_leave_type ? "block" : "none";
+                box.style.display = "block";
+                box.innerHTML = `<b>Filed in HR</b><br>${esc(c.hr_leave_applications).replace(/\n/g, "<br>")}`;
+                return;
+            }
+            if (from.value && to.value && to.value < from.value) {
+                box.style.display = "block"; box.className = "liveinfo";
+                box.innerHTML = "The <b>To</b> date is before the <b>From</b> date."; return;
+            }
+            const mine = ++seq;
             let r;
-            try { r = await call("consultation.sick_leave_preview", { patient: ws.patient.name, days, work_related: wr }); } catch (e) { return; }
+            try { r = await call("consultation.sick_leave_preview", { patient: ws.patient.name, leave_type: type.value, from_date: from.value, to_date: to.value }); }
+            catch (e) { return; }
             if (mine !== seq) return;
-            if (!r) { box.style.display = "none"; return; }
-            const split = r.parts.map((x) => x.leave_type ? `${x.days} day${x.days === 1 ? "" : "s"} ${label(x.leave_type)} (approved)` : `${x.days} day${x.days === 1 ? "" : "s"} not filed, no balance (HR adds)`).join(", ");
+            const days = r ? r.days : calendarDays();
+            if (!r) {  // not on the farm's HR (another farm's employee): the dates only go on the sick sheet
+                typeWrap.style.display = "none";
+                box.className = "liveinfo ok"; box.style.display = days ? "block" : "none";
+                box.innerHTML = days ? `Sick-off: <b>${plural(days)}</b>. This patient has no HR record here, so the dates go on the sick sheet only.` : "";
+                return;
+            }
+            typeWrap.style.display = "block";
+            const lines = [`<b>Sick leave left in HR:</b> Full Pay ${fmt(r.full)} · Half Pay ${fmt(r.half)}`];
+            let warn = false;
+            if (days) {
+                if (!type.value) { lines.push(`Sick-off: <b>${plural(days)}</b>. Choose Full Pay or Half Pay.`); warn = true; }
+                else if (days > r.left) { lines.push(`Sick-off: <b>${plural(days)}</b>, but only ${plural(r.left)} of ${type.value === "Sick Leave (Full Pay)" ? "Full Pay" : "Half Pay"} are left. Shorten the dates or choose the other type.`); warn = true; }
+                else lines.push(`Sick-off: <b>${plural(days)}</b> of ${type.value === "Sick Leave (Full Pay)" ? "Full Pay" : "Half Pay"}. It will be filed in HR as an approved leave application when you close this consultation.`);
+            }
+            box.className = warn ? "liveinfo" : "liveinfo ok";
             box.style.display = "block";
-            box.innerHTML = `<b>Sick days left in HR:</b> Full Pay ${r.full} · Half Pay ${r.half}${r.injury ? ` · Work Injury ${r.injury}` : ""}` + (days > 0 ? `<br>On closing this consultation: ${esc(split)}` : "");
+            box.innerHTML = lines.join("<br>");
         }
-        $("[data-f=sick_leave_days]", root)?.addEventListener("input", refresh);
-        $("[data-f=work_related]", root)?.addEventListener("change", refresh);
+        to.addEventListener("change", () => { if (to.value && !from.value) from.value = dateOf(c.consultation_date) || to.value; refresh(); });
+        from.addEventListener("change", refresh);
+        type.addEventListener("change", refresh);
         refresh();
     }
 
