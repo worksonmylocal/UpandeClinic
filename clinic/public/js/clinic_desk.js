@@ -1,19 +1,21 @@
 /* Bilashaka Clinic desk: helpers shared by the Triage, Consultation, Lab and Pharmacy pages. */
 window.Desk = (function () {
     const cfg = window.CLINIC || {};
+    // The sidebar, in three groups: moving a patient through, the nurses' clinics, and looking back.
+    const I = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     const PAGES = [
-        { key: "triage", label: "Triage", href: "/clinic/triage" },
-        { key: "consultation", label: "Consultation", href: "/clinic/consultation" },
-        { key: "lab", label: "Laboratory", href: "/clinic/lab" },
-        { key: "pharmacy", label: "Pharmacy", href: "/clinic/pharmacy" },
-        { key: "antenatal", label: "Antenatal", href: "/clinic/antenatal" },
-        { key: "mch", label: "MCH & PNC", href: "/clinic/mch" },
-        { key: "tb", label: "TB Clinic", href: "/clinic/tb" },
-        { key: "hts", label: "HTS", href: "/clinic/hts" },
-        { key: "insights", label: "Insights", href: "/clinic/insights" },
-        { key: "patientfiles", label: "Patient Files", href: "/clinic/patientfiles" },
-        { key: "reports", label: "Reports", href: "/clinic/reports" },
-        { key: "management", label: "Management", href: "/clinic/management" },
+        { key: "triage", label: "Triage", href: "/clinic/triage", group: "Patient flow", icon: I('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>') },
+        { key: "consultation", label: "Consultation", href: "/clinic/consultation", group: "Patient flow", icon: I('<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>') },
+        { key: "lab", label: "Laboratory", href: "/clinic/lab", group: "Patient flow", icon: I('<path d="M10 2v7.5L4.5 19A2 2 0 0 0 6.3 22h11.4a2 2 0 0 0 1.8-3L14 9.5V2"/><path d="M8.5 2h7M7 16h10"/>') },
+        { key: "pharmacy", label: "Pharmacy", href: "/clinic/pharmacy", group: "Patient flow", icon: I('<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>') },
+        { key: "antenatal", label: "Antenatal", href: "/clinic/antenatal", group: "Clinics", icon: I('<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>') },
+        { key: "mch", label: "MCH & PNC", href: "/clinic/mch", group: "Clinics", icon: I('<path d="M9 12h.01M15 12h.01M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>') },
+        { key: "tb", label: "TB Clinic", href: "/clinic/tb", group: "Clinics", icon: I('<path d="M6.1 15.9A5 5 0 0 1 2 11V8a4 4 0 0 1 8 0v12"/><path d="M17.9 15.9A5 5 0 0 0 22 11V8a4 4 0 0 0-8 0v12M10 12h4"/>') },
+        { key: "hts", label: "HTS", href: "/clinic/hts", group: "Clinics", icon: I('<path d="M12 22c5-3 7-7 7-11a7 7 0 0 0-14 0c0 4 2 8 7 11Z"/><path d="M9 11h6M12 8v6"/>') },
+        { key: "patientfiles", label: "Patient Files", href: "/clinic/patientfiles", group: "Records & reports", icon: I('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>') },
+        { key: "insights", label: "Insights", href: "/clinic/insights", group: "Records & reports", icon: I('<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>') },
+        { key: "reports", label: "Reports", href: "/clinic/reports", group: "Records & reports", icon: I('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5"/>') },
+        { key: "management", label: "Management", href: "/clinic/management", group: "Records & reports", icon: I('<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>') },
     ];
     const COLORS = { emp: "#2c6bb3", com: "#228883", ink: "#0a0a0a", warn: "#b9770e", bad: "#c4302b", good: "#1a8a3a" };
 
@@ -281,23 +283,48 @@ window.Desk = (function () {
     }
 
     // ---------------------------------------------------------------- shell
+    /** Collapse the sidebar to icons and back (remembered per browser; Ctrl+[ too). Small screens start collapsed. */
+    function railToggle(btn) {
+        const KEY = "clinic.rail";
+        const apply = (min) => {
+            document.body.classList.toggle("rail-min", min);
+            btn.setAttribute("aria-pressed", String(min));
+            btn.setAttribute("aria-label", min ? "Expand sidebar" : "Collapse sidebar");
+            btn.title = min ? "Expand sidebar" : "Collapse sidebar";
+        };
+        let min = false;
+        try { min = localStorage.getItem(KEY) === "1" || matchMedia("(max-width:760px)").matches; } catch (e) { /* private mode */ }
+        apply(min);
+        btn.addEventListener("click", () => {
+            min = !min;
+            apply(min);
+            try { localStorage.setItem(KEY, min ? "1" : "0"); } catch (e) { /* private mode */ }
+        });
+        document.addEventListener("keydown", (e) => { if (e.key === "[" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); btn.click(); } });
+    }
     async function shell({ page, eyebrow, title, sub, tools = "" }) {
         document.body.dataset.desk = page;   // each desk has its own accent colour (see the stylesheet)
         const who = await call("common.whoami", {}, { quiet: true }).catch(() => ({ pages: [page], full_name: cfg.user, user: cfg.user }));
-        const nav = PAGES.filter((p) => who.pages.includes(p.key))
-            .map((p) => `<a href="${p.href}" class="${p.key === page ? "on" : ""}">${p.label}</a>`).join("");
-        $("#topbar").className = "topbar";
+        const mine = PAGES.filter((p) => who.pages.includes(p.key));
+        const nav = [...new Set(mine.map((p) => p.group))].map((g) => `<span class="rail__group">${esc(g)}</span>` +
+            mine.filter((p) => p.group === g).map((p) => `<a href="${p.href}" class="rail__item${p.key === page ? " on" : ""}" title="${esc(p.label)}"${p.key === page ? ' aria-current="page"' : ""}>${p.icon}<span class="rail__lbl">${esc(p.label)}</span></a>`).join("")).join("");
+        $("#topbar").className = "rail";
+        $("#topbar").setAttribute("aria-label", "Clinic desks");
         $("#topbar").innerHTML = `
-            <a class="brand" href="/clinic" title="Northlake Medical Centre">
+            <a class="rail__brand" href="/clinic" title="Clinic home">
                 <img class="brand__mark" src="/assets/clinic/images/northlake-mark.svg" alt="">
-                <span class="brand__text"><b>Northlake</b><small>Medical Centre · Rocco</small></span>
+                <span class="brand__text rail__lbl"><b>Northlake</b><small>Medical Centre · Rocco</small></span>
             </a>
-            <div class="topbar__nav">${nav}</div>
-            <div class="topbar__right">
-                <a href="/app/clinic" title="Open the full system">Desk</a>
-                <span>${esc(who.full_name || who.user)}</span>
-                <div class="avatar">${esc(initials(who.full_name || who.user))}</div>
+            <nav class="rail__nav">${nav}</nav>
+            <div class="rail__foot">
+                <div class="avatar" title="${esc(who.full_name || who.user)}">${esc(initials(who.full_name || who.user))}</div>
+                <span class="rail__who rail__lbl"><b>${esc(who.full_name || who.user)}</b><small>${esc(who.user)}</small></span>
+                <a class="rail__desk" href="/desk" title="Back to the desk" aria-label="Back to the desk">${I('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}</a>
             </div>`;
+        const page_ = $(".page");
+        if (page_ && !$(".rail__toggle")) page_.insertAdjacentHTML("afterbegin", `<button class="rail__toggle" type="button" aria-label="Collapse sidebar">${I('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>')}</button>`);
+        document.body.classList.add("has-rail");
+        railToggle($(".rail__toggle"));
         $("#pagehead").innerHTML = `
             <div>
                 <div class="pagehead__eyebrow">${esc(eyebrow)}</div>
@@ -376,12 +403,16 @@ window.Desk = (function () {
     }
 
     // ---------------------------------------------------------------- blocks
+    // Every desk's number tiles share one look (the coloured tiles). A tile marked good / warn / bad / info takes that
+    // status colour; the rest take the palette in order. The icon comes from what the label is about.
+    const KPI_ICON = [[/wait|time|turnaround|door/i, "clock"], [/lab|test|sample|result/i, "flask"], [/refer|sent|external/i, "out"],
+        [/allerg|alert|accident|incident|positive|abnormal|defaulter|severe/i, "alert"], [/sick|day|week|month|date/i, "cal"],
+        [/drug|dispens|pharm|stock|prescri/i, "pill"], [/fee|bill|paid|ksh|cost|invoice|waive|outstanding/i, "doc"],
+        [/seen|patient|client|visit|employee|community|male|female|mother|child|clinic/i, "users"]];
     function kpis(el, items) {
-        el.innerHTML = items
-            .map((k) => `<div class="kpi"><div class="kpi__label">${esc(k.label)}</div>
-                <div class="kpi__value ${k.cls || ""}">${k.value}</div>
-                ${k.unit ? `<div class="kpi__unit">${k.unit}</div>` : ""}</div>`)
-            .join("");
+        const P = { good: LEVEL.good, warn: LEVEL.warn, bad: LEVEL.bad, info: PALETTE[0] };
+        livelyTiles(el, items.map((k, i) => ({ ...k, color: P[k.cls] || PALETTE[i % PALETTE.length],
+            icon: ICO[(KPI_ICON.find(([re]) => re.test(k.label)) || [, "pulse"])[1]] })));
     }
 
     function hbars(el, rows, { nameKey = "label", valueKey = "value", format = num, cls = () => "", wide = false } = {}) {
@@ -394,19 +425,63 @@ window.Desk = (function () {
     }
 
     const charts = {};
+    // Same look as the Harvest portal: smooth lines over a fading fill, ringed points, a dark tooltip,
+    // no axis borders, and a legend under the chart that turns a series on and off.
+    const rgba = (hex, a) => { const n = parseInt(String(hex).slice(1, 7), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    const fade = (color) => ({ chart: c }) => {
+        const a = c.chartArea;
+        if (!a) return rgba(color, 0.12);
+        const g = c.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+        g.addColorStop(0, rgba(color, 0.28)); g.addColorStop(1, rgba(color, 0));
+        return g;
+    };
     function chart(id, config) {
         const ctx = document.getElementById(id);
         if (!ctx || !window.Chart) return;
         if (charts[id]) charts[id].destroy();
-        const grid = { color: "rgba(10,10,10,0.05)" };
-        config.options = Object.assign({ responsive: true, maintainAspectRatio: true }, config.options || {});
-        if (config.type !== "doughnut") {
-            config.options.scales = Object.assign(
-                { y: { beginAtZero: true, grid, ticks: { precision: 0 } }, x: { grid: { display: false } } },
-                config.options.scales || {}
-            );
+        Object.assign(Chart.defaults.font, { family: "'DM Sans', 'Poppins', -apple-system, 'Segoe UI', sans-serif", size: 11, weight: 400 });
+        Chart.defaults.color = "#9ca3af";
+        const ring = config.type === "doughnut", sets = config.data.datasets;
+        sets.forEach((d) => {
+            const c = typeof d.borderColor === "string" ? d.borderColor : Array.isArray(d.backgroundColor) ? null : d.backgroundColor;
+            if (config.type === "line" && typeof c === "string") Object.assign(d, {
+                tension: 0.4, borderWidth: 2.5, backgroundColor: d.fill === false ? "transparent" : fade(c), fill: d.fill !== false && (sets.length === 1 || d.fill),
+                pointRadius: d.pointRadius === 0 ? 0 : 3, pointHoverRadius: 7, pointBackgroundColor: c, pointBorderColor: "#fff", pointBorderWidth: 2, pointStyle: "circle",
+            });
+            if (config.type === "bar") Object.assign(d, { borderRadius: 6, borderSkipped: false, maxBarThickness: d.maxBarThickness || 34 });
+            if (ring) Object.assign(d, { borderWidth: 2, borderColor: "#fff", hoverOffset: 6 });
+        });
+        const o = config.options = Object.assign({ responsive: true, maintainAspectRatio: true }, config.options || {});
+        o.interaction = o.interaction || (ring ? undefined : { intersect: false, mode: "index" });
+        const legendWanted = ring || sets.length > 1;
+        o.plugins = Object.assign({}, o.plugins, {
+            legend: { display: false },
+            tooltip: { backgroundColor: "rgba(15, 23, 42, 0.92)", padding: 12, cornerRadius: 10, boxPadding: 4, borderColor: "rgba(255,255,255,0.1)", borderWidth: 1,
+                usePointStyle: true, titleFont: { size: 12, weight: 500 }, bodyFont: { size: 12 } },
+        });
+        if (!ring) {
+            const s = o.scales || {};
+            const axis = (base, own) => Object.assign({}, base, own, { border: { display: false }, grid: Object.assign({}, base.grid, (own || {}).grid), ticks: Object.assign({}, base.ticks, (own || {}).ticks) });
+            o.scales = Object.assign({}, s, {
+                x: axis({ grid: { display: false }, ticks: { maxTicksLimit: 12, maxRotation: 0, autoSkip: true } }, s.x),
+                y: axis({ beginAtZero: true, grid: { color: "rgba(0,0,0,0.06)", drawTicks: false }, ticks: { padding: 8, maxTicksLimit: 6, precision: 0 } }, s.y),
+            });
         }
         charts[id] = new Chart(ctx, config);
+        // the legend: a row of swatches under the chart; tap one to hide or show it
+        ctx.parentElement.querySelector(`.clegend[data-for="${id}"]`)?.remove();
+        if (!legendWanted) return;
+        const items = ring ? config.data.labels.map((l, i) => ({ label: l, color: sets[0].backgroundColor[i % sets[0].backgroundColor.length] }))
+            : sets.map((d) => ({ label: d.label, color: typeof d.borderColor === "string" ? d.borderColor : d.backgroundColor }));
+        const lg = document.createElement("div");
+        lg.className = "clegend"; lg.dataset.for = id;
+        lg.innerHTML = items.map((it, i) => `<button type="button" data-i="${i}" style="--c:${it.color}"><i></i>${esc(it.label)}</button>`).join("");
+        ctx.insertAdjacentElement("afterend", lg);
+        lg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+            const c = charts[id], i = Number(b.dataset.i);
+            if (ring) c.toggleDataVisibility(i); else c.setDatasetVisibility(i, !c.isDatasetVisible(i));
+            b.classList.toggle("off"); c.update();
+        }));
     }
     const stackedDatasets = (rows) => [
         { label: "Employees", data: rows.map((r) => Number(r.employees || 0)), backgroundColor: COLORS.emp, borderRadius: 6, maxBarThickness: 34 },
@@ -462,6 +537,16 @@ window.Desk = (function () {
         handle.setFoot(foot);
         return handle;
     }
+
+    // A date box shows the browser's own order (mm/dd on a US-set computer). Say the date in words beside it,
+    // so 03/04 can never be read the wrong way round.
+    document.addEventListener("change", (e) => {
+        const d = e.target;
+        if (!(d instanceof HTMLInputElement) || d.type !== "date") return;
+        let say = d.parentElement.querySelector(":scope > .datesay");
+        if (!say) { say = document.createElement("small"); say.className = "datesay"; d.insertAdjacentElement("afterend", say); }
+        say.textContent = d.value ? new Date(d.value + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" }) : "";
+    });
 
     // ---------------------------------------------------------------- forms
     function field(name, label, o = {}) {
@@ -555,7 +640,7 @@ window.Desk = (function () {
     }
 
     // ---------------------------------------------------------------- domain widgets
-    function banner(p, { visit, extra = "" } = {}) {
+    function banner(p, { visit, extra = "", named = true } = {}) {
         const where = p.patient_type === "Employee" ? (p.department || p.section) : p.village;
         const flags = [];
         if (p.allergies) flags.push(`<span class="flag flag--bad" title="Known allergies">⚠ Allergy: ${esc(p.allergies)}</span>`);
@@ -564,7 +649,7 @@ window.Desk = (function () {
         return `<div class="pbanner">
             <div class="pbanner__avatar">${esc(initials(p.full_name || p.patient_name))}</div>
             <div>
-                <div class="pbanner__name">${esc(p.full_name || p.patient_name)} ${typeTag(p.patient_type)}</div>
+                <div class="pbanner__name">${named ? esc(p.full_name || p.patient_name) + " " : ""}${typeTag(p.patient_type)}</div>
                 <div class="pbanner__meta">
                     <span>${esc(p.name || p.patient)}</span>
                     ${ageSex(p) ? `<span>${esc(ageSex(p))}</span>` : ""}
@@ -887,12 +972,20 @@ window.Desk = (function () {
     }
 
     // Lively tiles: coloured accent, icon, number that counts up, soft lift on hover
+    // A tile's trend over the period: a thin line with a soft fill, last point marked. No axes; the number is the reading.
+    function spark(values) {
+        const v = values.map((x) => Number(x) || 0);
+        if (v.length < 2 || !v.some(Boolean)) return "";
+        const max = Math.max(...v), W = 86, H = 34, x = (i) => (i * W) / (v.length - 1), y = (n) => H - 3 - (n / max) * (H - 6);
+        const line = v.map((n, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(n).toFixed(1)}`).join("");
+        return `<svg class="live__spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${line}L${W},${H}L0,${H}Z" fill="var(--c)" opacity=".10"/><path d="${line}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(v.length - 1)}" cy="${y(v[v.length - 1])}" r="3" fill="var(--c)" stroke="#fff" stroke-width="2"/></svg>`;
+    }
+
     function livelyTiles(el, items) {
-        el.innerHTML = items.map((k, i) => `<div class="live" ${k.onClick ? 'role="button" tabindex="0"' : ""} data-i="${i}" style="--c:${k.color || PALETTE[i % PALETTE.length]};animation-delay:${i * 60}ms">
-            <div class="live__ico">${k.icon || ""}</div>
+        el.innerHTML = items.map((k, i) => `<div class="live${/^(0|KSh 0|KES 0|0\.0)$/.test(String(k.value).replace(/<[^>]+>.*$/, "").trim()) ? " live--zero" : ""}" ${k.onClick ? 'role="button" tabindex="0"' : ""} data-i="${i}" style="--c:${k.color || PALETTE[i % PALETTE.length]};animation-delay:${i * 60}ms">
+            <div class="live__top"><span class="live__ico">${k.icon || ""}</span><span class="live__label" title="${esc(k.label)}">${esc(k.label)}</span></div>${k.spark ? spark(k.spark) : ""}
             <div class="live__num" ${typeof k.value === "number" || /^\d+(\.\d+)?$/.test(String(k.value)) ? `data-to="${esc(k.value)}"` : ""}>${typeof k.value === "number" || /^\d+(\.\d+)?$/.test(String(k.value)) ? "0" : k.value}</div>
-            <div class="live__label">${esc(k.label)}</div>
-            ${k.unit ? `<div class="live__unit">${k.unit}</div>` : ""}${k.onClick ? `<span class="live__hint">${esc(k.hint || "Open")} →</span>` : ""}</div>`).join("");
+            ${k.unit ? `<div class="live__unit">${k.unit}</div>` : ""}${k.onClick ? `<span class="live__hint"><span>${esc(k.hint || "Open")}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>` : ""}</div>`).join("");
         $$(".live__num[data-to]", el).forEach((n) => countUp(n, n.dataset.to));
         $$(".live[data-i]", el).forEach((t) => {
             const k = items[Number(t.dataset.i)];

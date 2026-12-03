@@ -55,12 +55,20 @@
         if ($("#tab-insights").classList.contains("on")) loadInsights();
     }
 
+    function filterQueue() {
+        const q = ($("#queue-find").value || "").trim().toLowerCase();
+        $$("#queue .qcard").forEach((c) => { c.hidden = !!q && !c.dataset.find.includes(q); });
+    }
+    $("#queue-find").addEventListener("input", filterQueue);
+
     function renderQueue() {
         const total = dash.pending.length + dash.payment_only.length;
         $("#queue-meta").textContent = total ? `${total} waiting` : "";
+        // nurses' clinics prescribe too: name the clinic so the pharmacist can tell an ANC client from a doctor's patient
+        const CLINIC = { "ANC Attendance": "ANC clinic", "Postnatal Attendance": "Postnatal clinic", "CWC Attendance": "Child welfare clinic", "Family Planning": "Family planning", "TB Follow-up": "TB clinic", "TB Registration": "TB clinic" };
         const rx = dash.pending.map((r) => `
-            <div class="qcard"><div class="qcard__stripe ${r.allergies ? "Emergency" : ""}"></div>
-                <div><div class="qcard__name">${esc(r.patient_name)} ${typeTag(r.patient_type)}${r.employer ? " " + pill(r.employer, "mute") : ""}</div>
+            <div class="qcard" data-find="${esc([r.patient_name, r.visit, r.employer, CLINIC[r.from_clinic] || (r.from_clinic ? r.from_clinic : "doctor")].join(" ").toLowerCase())}"><div class="qcard__stripe ${r.allergies ? "Emergency" : ""}"></div>
+                <div><div class="qcard__name">${esc(r.patient_name)} ${typeTag(r.patient_type)}${r.from_clinic ? " " + pill(CLINIC[r.from_clinic] || r.from_clinic, "info") : ""}${r.employer ? " " + pill(r.employer, "mute") : ""}</div>
                 <div class="qcard__meta">${esc(r.visit)} · ${esc(ageSex(r))} · ${r.item_count} item(s) · ${esc(r.doctor_name || "—")}</div>
                 ${r.diagnoses ? `<div class="qcard__note">${esc(r.diagnoses)}</div>` : ""}
                 ${r.allergies ? `<div class="qcard__note alert">⚠ Allergy: ${esc(r.allergies)}</div>` : ""}
@@ -68,7 +76,7 @@
                 <div class="qcard__side">${r.referral ? letterBtn(r.visit) : ""}${r.bill_total ? `<span class="tag tag--dest">${r.billing_mode === "Invoice" ? "Invoice " + money(r.bill_total) : money(r.bill_total) + " cash"}</span>` : ""}${wait(r.wait_minutes, 10, 25)}
                     <button class="btn btn--primary btn--sm" data-open="${esc(r.name)}">Dispense</button></div></div>`);
         const pay = dash.payment_only.map((r) => `
-            <div class="qcard"><div class="qcard__stripe Urgent"></div>
+            <div class="qcard" data-find="${esc([r.patient_name, r.visit, r.employer].join(" ").toLowerCase())}"><div class="qcard__stripe Urgent"></div>
                 <div><div class="qcard__name">${esc(r.patient_name)} ${typeTag(r.patient_type)}${r.employer ? " " + pill(r.employer, "mute") : ""}</div>
                 <div class="qcard__meta">${esc(r.visit)} · ${esc(ageSex(r))} · nothing to dispense</div>
                 <div class="qcard__note">${r.billing_mode === "Invoice" ? "Invoice only — nothing to dispense" : "Payment only"}</div>
@@ -76,6 +84,7 @@
                 <div class="qcard__side">${r.referral ? letterBtn(r.visit) : ""}<span class="tag tag--dest">${r.billing_mode === "Invoice" ? "Invoice " + money(r.total) : money(r.total) + " cash"}</span>${wait(r.wait_minutes, 10, 25)}
                     <button class="btn btn--signal btn--sm" data-pay="${esc(r.visit)}">${r.billing_mode === "Invoice" ? "Issue invoice" : "Take payment"}</button></div></div>`);
         $("#queue").innerHTML = rx.length + pay.length ? rx.concat(pay).join("") : empty("No prescriptions or payments waiting.");
+        filterQueue();
         $$("#queue [data-open]").forEach((b) => b.addEventListener("click", () => openDispensing(b.dataset.open)));
         $$("#queue [data-pay]").forEach((b) => b.addEventListener("click", () => openPayment(b.dataset.pay)));
     }

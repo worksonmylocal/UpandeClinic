@@ -19,7 +19,7 @@ def dashboard():
 	pending = frappe.db.sql(
 		"""
 		SELECT d.name, d.visit, d.patient, d.patient_name, d.patient_type, d.creation AS since,
-			IFNULL(c.doctor, a.clinician) AS doctor, v.sex, v.age_years, p.allergies, v.employer, v.billable,
+			IFNULL(c.doctor, a.clinician) AS doctor, a.service_type AS from_clinic, v.sex, v.age_years, p.allergies, v.employer, v.billable,
 			(SELECT COUNT(*) FROM `tabClinic Dispensing Item` i WHERE i.parent = d.name) AS item_count,
 			IFNULL((SELECT GROUP_CONCAT(x.diagnosis SEPARATOR ', ') FROM `tabClinic Consultation Diagnosis` x
 				WHERE x.parent = d.consultation), a.service_type) AS diagnoses

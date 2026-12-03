@@ -48,8 +48,8 @@
             <div style="font-weight:600;min-width:260px;text-align:center">${esc(st.label)} &middot; ${esc(nice(st.week_start))} to ${esc(nice(st.week_end))}</div>
             <button class="btn btn--sm" id="next">Next week &rarr;</button>
             <span style="margin-left:auto;display:flex;align-items:center;gap:8px"><label class="meta" for="range">Range</label>
-                <select id="range"><option value="1">This week only</option><option value="2">2 weeks</option><option value="4">4 weeks</option><option value="month">Rest of this month</option><option value="13">3 months</option></select>
-                <button class="btn btn--sm btn--primary" id="genrange">Generate range</button>
+                <select id="range" class="input input--sm"><option value="1">This week only</option><option value="2">2 weeks</option><option value="4">4 weeks</option><option value="month">Rest of this month</option><option value="13">3 months</option></select>
+                <button class="btn btn--sm" id="genrange">Generate range</button>
                 <button class="btn btn--sm" id="printrange">Print range</button></span>
             <span class="meta">${r ? (r.status === "Published" ? '<span class="pill good">Published</span>' : '<span class="pill warn">Draft</span>') : '<span class="pill mute">No rota yet</span>'}</span>
         </div>`;

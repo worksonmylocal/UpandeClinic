@@ -1,0 +1,133 @@
+{
+	"actions": [],
+	"allow_rename": 1,
+	"autoname": "field:title",
+	"creation": "2026-12-03 13:40:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"description": "A report the clinic made for itself on the Reports page: which lab results to count and how to split them.",
+	"field_order": [
+		"title",
+		"description",
+		"config"
+	],
+	"fields": [
+		{
+			"fieldname": "title",
+			"fieldtype": "Data",
+			"in_list_view": 1,
+			"label": "Title",
+			"reqd": 1,
+			"unique": 1
+		},
+		{
+			"fieldname": "description",
+			"fieldtype": "Small Text",
+			"label": "Description"
+		},
+		{
+			"fieldname": "config",
+			"fieldtype": "JSON",
+			"label": "What it counts",
+			"reqd": 1
+		}
+	],
+	"links": [],
+	"modified": "2026-12-03 13:40:00.000000",
+	"modified_by": "Administrator",
+	"module": "Clinic",
+	"name": "Clinic Saved Report",
+	"naming_rule": "By fieldname",
+	"owner": "Administrator",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1
+		},
+		{
+			"role": "Clinic Manager",
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1
+		},
+		{
+			"role": "Clinic Doctor",
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1
+		},
+		{
+			"role": "Clinic Lab Technician",
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1
+		},
+		{
+			"role": "Clinic Nurse",
+			"read": 1,
+			"write": 0,
+			"create": 0,
+			"delete": 0,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 0
+		},
+		{
+			"role": "Clinic Pharmacist",
+			"read": 1,
+			"write": 0,
+			"create": 0,
+			"delete": 0,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 0
+		},
+		{
+			"role": "Clinic Receptionist",
+			"read": 1,
+			"write": 0,
+			"create": 0,
+			"delete": 0,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 0
+		}
+	],
+	"sort_field": "title",
+	"sort_order": "ASC",
+	"states": [],
+	"track_changes": 1,
+	"title_field": "title"
+}

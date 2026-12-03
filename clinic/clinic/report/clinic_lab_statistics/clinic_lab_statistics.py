@@ -27,6 +27,7 @@ URINE = [
 	("Crystals", ("crystals",)),
 	("Parasites", ("parasites", "parasites / yeast")),
 	("Yeast", ("yeast", "parasites / yeast")),
+	("Bacteria", ("bacteria",)),
 ]
 
 
@@ -64,7 +65,7 @@ def positive(value):
 
 def execute(filters=None):
 	f = frappe._dict(filters or {})
-	note = _("Counts are of resulted tests in the period. Under 5 means younger than 5 years. Positive for SAT means any antigen reported other than negative. Stool examination counts the organisms the lab wrote under Ova / Cysts / Parasites. Serology counts a test once, positive if any of its antigens read positive or reactive; HIV, VDRL and HBsAg include those done in the ANC profile; HCG is the pregnancy test. Blood groups count the Blood Group & Rhesus test and the ANC profile. Urinalysis \"with\" counts tests where that parameter was reported as anything other than negative, nil or 0.")
+	note = _("Counts are of resulted tests in the period. Under 5 means younger than 5 years. Positive for SAT means the result read positive (older tests: any of the four antigens positive). Stool examination counts the organisms the lab wrote under Ova / Cysts / Parasites. Serology counts a test once, positive if any of its antigens read positive or reactive; HIV, VDRL and HBsAg include those done in the ANC profile; HCG is the pregnancy test. Blood groups count the Blood Group & Rhesus test and the ANC profile. Urinalysis \"with\" counts tests where that parameter was reported as anything other than negative, nil or 0.")
 	return get_columns(), get_data(f), note, None
 
 
@@ -119,7 +120,7 @@ def get_data(f):
 	# malaria: blood slide and RDT apart, each under 5 and 5 and above, as on the MOH 706 form
 	def malaria_pos(t):
 		return any((i.value or "").strip().lower().startswith(("pos", "mps seen")) or (i.flag or "").lower() == "positive"
-			for i in param(t, "malaria parasites", "malaria rdt"))
+			for i in param(t, "bs", "malaria parasites", "malaria rdt"))
 	for kind, test_type in (("Malaria BS", MALARIA[0]), ("Malaria RDT", MALARIA[1])):
 		mal = [t for t in tests if t.test_type == test_type]
 		for label, band in ((f"{kind}, under 5 years", "u5"), (f"{kind}, 5 years and above", "o5"), (f"{kind}, age not recorded", None)):

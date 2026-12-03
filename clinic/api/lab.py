@@ -368,3 +368,50 @@ def month_results():
 			"external": sum(1 for r in rows if r.performed_where == "External"),
 		},
 	}
+
+
+# ---------------------------------------------------------------- the lab's own test list: tests, parameters and result choices
+TEST_FIELDS = ("category", "sample_type", "performed_where", "enabled")
+PARAM_FIELDS = ("parameter", "result_type", "unit", "normal_low", "normal_high", "options", "param_group")
+
+
+@frappe.whitelist()
+def test_types():
+	"""Every lab test with its parameters, and the choices the editor offers."""
+	require("lab")
+	meta = frappe.get_meta("Clinic Lab Test Type")
+	tests = frappe.get_all("Clinic Lab Test Type", fields=["name", *TEST_FIELDS], order_by="name")
+	params = {}
+	for p in frappe.get_all("Clinic Lab Test Type Parameter", fields=["parent", *PARAM_FIELDS],
+			filters={"parenttype": "Clinic Lab Test Type"}, order_by="parent, idx"):
+		params.setdefault(p.pop("parent"), []).append(p)
+	for t in tests:
+		t["parameters"] = params.get(t.name, [])
+	return {
+		"tests": tests,
+		"choices": {f: [o for o in (meta.get_field(f).options or "").split("\n") if o] for f in ("category", "sample_type", "performed_where")},
+		"can_edit": frappe.has_permission("Clinic Lab Test Type", "write"),
+	}
+
+
+@frappe.whitelist()
+def save_test_type(data, name=None):
+	"""Create or change a lab test. Applies to tests requested from now on; results already given keep theirs."""
+	require("lab")
+	data = frappe.parse_json(data)
+	doc = frappe.get_doc("Clinic Lab Test Type", name) if name else frappe.new_doc("Clinic Lab Test Type")
+	if not name:
+		doc.test_name = (data.get("test_name") or "").strip()
+		if not doc.test_name:
+			frappe.throw(_("Give the test a name."))
+	doc.update({f: data.get(f) for f in TEST_FIELDS if f in data})
+	rows = [p for p in data.get("parameters") or [] if (p.get("parameter") or "").strip()]
+	names = [p["parameter"].strip().lower() for p in rows]
+	if len(names) != len(set(names)):
+		frappe.throw(_("Two parameters have the same name."))
+	for p in rows:
+		if p.get("result_type") == "Qualitative" and not (p.get("options") or "").strip():
+			frappe.throw(_("{0}: give the results to choose from.").format(p["parameter"]))
+	doc.set("parameters", [{f: p.get(f) for f in PARAM_FIELDS} for p in rows])
+	doc.save() if name else doc.insert()
+	return doc.name

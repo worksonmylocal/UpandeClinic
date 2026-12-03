@@ -115,6 +115,10 @@
     }
 
     function renderQueues(d) {
+
+        const rank = { Emergency: 0, Urgent: 1 };
+
+        Object.keys(d).forEach((k) => { if (Array.isArray(d[k])) d[k] = [...d[k]].sort((a, b) => (rank[a.priority] ?? 2) - (rank[b.priority] ?? 2)); });
         // the HTS desk has no triage queue, lab or pharmacy: its page only has the open attendances
         const put = (sel, html) => { const el = $(sel); if (el) el.innerHTML = html; };
         const meta = (sel, text) => { const el = $(sel); if (el) el.textContent = text; };
@@ -124,7 +128,7 @@
             : empty("No patients waiting."));
         meta("#ready-meta", d.results_ready.length ? `${d.results_ready.length} to review` : "");
         put("#ready", d.results_ready.length
-            ? d.results_ready.map((r) => queueCard(r, `<button class="btn btn--signal btn--sm" data-open="${esc(r.visit)}">Review results</button>`,
+            ? d.results_ready.map((r) => queueCard(r, `<button class="btn btn--sm" data-open="${esc(r.visit)}">Review results</button>`,
                 `<div class="qcard__note">${r.tests.map((t) => `${esc(t.test_type)}: <b style="color:${["Positive", "Abnormal"].includes(t.interpretation) ? "var(--bad)" : "var(--good)"}">${esc(t.interpretation || t.status)}</b>`).join(" · ")}</div>`)).join("")
             : empty("No lab results waiting."));
         $("#progress").innerHTML = d.in_progress.length
@@ -298,7 +302,7 @@
                 <div><div class="pagehead__eyebrow">${esc(CFG.title)} · ${esc(a.name)}</div><h1 class="pagehead__title" style="font-size:30px">${esc(p.full_name)}</h1></div>
                 <div style="display:flex;gap:10px;align-items:center"><span class="tag tag--dest">${esc(a.service_type)}</span>${ws.bill ? `<span class="tag tag--dest" title="Charges so far for this visit">Bill so far: ${money(ws.bill.total)}</span>` : ""}${pill(v.status, "info")}<button class="btn" id="back">← Back to queue</button></div>
             </div>
-            ${banner(p, { visit: v.name })}
+            ${banner(p, { visit: v.name, named: false })}
             ${v.visit_source === "Referral In" ? `<div class="liveinfo" style="background:var(--info-bg);color:var(--info)">${referralLine(v)}${v.referral_letter ? ` · <a href="${esc(v.referral_letter)}" target="_blank" style="text-decoration:underline">referral letter</a>` : ""}</div>` : ""}
             ${isLocked ? '<div class="liveinfo ok">This attendance is completed and read-only.</div>' : ""}
             ${a.status === "Awaiting Lab" ? '<div class="liveinfo" style="background:var(--info-bg);color:var(--info)">Waiting for lab results. You can keep working on this attendance meanwhile.</div>' : ""}

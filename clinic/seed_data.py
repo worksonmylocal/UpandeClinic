@@ -24,6 +24,7 @@ LAB_TEST_TYPES = [
 			{"parameter": "Crystals", "result_type": "Text", "unit": "/HPF"},
 			{"parameter": "Parasites", "result_type": "Text", "unit": "/HPF"},
 			{"parameter": "Yeast", "result_type": "Text", "unit": "/HPF"},
+			{"parameter": "Bacteria", "result_type": "Qualitative", "unit": "", "options": "Nil\n+\n++\n+++"},
 		],
 	},
 	{
@@ -63,7 +64,7 @@ LAB_TEST_TYPES = [
 		"sample_type": "Blood",
 		"performed_where": "Onsite",
 		"parameters": [
-			{"parameter": "Malaria Parasites", "result_type": "Qualitative", "unit": "", "options": "No MPs seen\nMPs seen"},
+			{"parameter": "BS", "result_type": "Qualitative", "unit": "", "options": "No MPs seen\nMPs seen"},
 			{"parameter": "Species", "result_type": "Text", "unit": ""},
 			{"parameter": "Density", "result_type": "Text", "unit": ""},
 		],
@@ -118,10 +119,7 @@ LAB_TEST_TYPES = [
 		"sample_type": "Serum",
 		"performed_where": "Onsite",
 		"parameters": [
-			{"parameter": "S. Typhi O", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
-			{"parameter": "S. Typhi H", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
-			{"parameter": "S. Paratyphi AH", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
-			{"parameter": "S. Paratyphi BH", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
+			{"parameter": "SAT", "result_type": "Qualitative", "unit": "", "options": "Negative\nPositive"},
 		],
 	},
 	{

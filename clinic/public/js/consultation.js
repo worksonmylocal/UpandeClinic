@@ -70,6 +70,10 @@
     }
 
     function renderQueues(d) {
+
+        const rank = { Emergency: 0, Urgent: 1 };
+
+        Object.keys(d).forEach((k) => { if (Array.isArray(d[k])) d[k] = [...d[k]].sort((a, b) => (rank[a.priority] ?? 2) - (rank[b.priority] ?? 2)); });
         setCount("#waiting-meta", d.waiting.length);
         $("#waiting").innerHTML = d.waiting.length
             ? d.waiting.map((r) => queueCard(r, `<button class="btn btn--primary btn--sm" data-open="${esc(r.visit)}">${r.consultation ? "Continue consultation" : "Start consultation"}</button>`, r.consultation ? '<div class="qcard__note">Back from the HTS clinic: finish the encounter</div>' : "")).join("")
@@ -77,7 +81,7 @@
 
         setCount("#results-meta", d.results_ready.length);
         $("#ready").innerHTML = d.results_ready.length
-            ? d.results_ready.map((r) => queueCard(r, `<button class="btn btn--signal btn--sm" data-open="${esc(r.visit)}">Review results</button>`,
+            ? d.results_ready.map((r) => queueCard(r, `<button class="btn btn--sm" data-open="${esc(r.visit)}">Review results</button>`,
                 `<div class="qcard__note">${r.tests.map((t) => `${esc(t.test_type)}: <b style="color:${t.interpretation === "Positive" || t.interpretation === "Abnormal" ? "var(--bad)" : "var(--good)"}">${esc(t.interpretation || t.status)}</b>`).join(" · ")}</div>`)).join("")
             : emptyTile('<path d="M9 3h6v4l4 11a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l4-11z"/>', "No lab results waiting.");
 
@@ -316,7 +320,7 @@
                 <div style="display:flex;gap:10px;align-items:center">${ws.bill ? `<span class="tag tag--dest" title="Charges so far for this visit">Bill so far: ${money(ws.bill.total)}</span>` : ""}${pill(v.status, "info")}
                     <button class="btn" id="back">← Back to queue</button></div>
             </div>
-            ${banner(p, { visit: v.name })}
+            ${banner(p, { visit: v.name, named: false })}
             ${v.visit_source === "Referral In" ? `<div class="liveinfo" style="background:var(--info-bg);color:var(--info)">Referred in from <b>${esc(v.referring_facility || "another facility")}</b>${v.referring_clinician ? " by " + esc(v.referring_clinician) : ""}${v.referral_reason ? " — " + esc(v.referral_reason) : ""}${v.referral_letter ? ` · <a href="${esc(v.referral_letter)}" target="_blank" style="text-decoration:underline">referral letter</a>` : ""}</div>` : ""}
             ${locked ? '<div class="liveinfo ok">This consultation is completed and read-only.</div>' : ""}
             ${c.status === "Awaiting Lab" ? '<div class="liveinfo" style="background:var(--info-bg);color:var(--info)">Waiting for lab results. You can keep working on this consultation meanwhile.</div>' : ""}
@@ -851,12 +855,12 @@
         const unsent = state.lab.some((r) => !r.lab_test);
         const hasRx = state.rx.length > 0;
         box.innerHTML = `${printMed}
-            ${unsent ? '<button class="btn btn--signal" id="a-lab">Send to Lab →</button>' : ""}
+            ${unsent ? '<button class="btn btn--primary" id="a-lab">Send to Lab →</button>' : ""}
             ${hasRx ? `<button class="btn ${unsent ? "" : "btn--primary"}" id="a-rx">Send to Pharmacy →</button>`
                 : `<button class="btn ${unsent ? "" : "btn--primary"}" id="a-done">Complete consultation ✓</button>`}
             <span class="actionbar__hts">${hts === "Done" ? '<span class="pill good">HTS done</span>'
                 : hts === "Sent" ? '<span class="pill info">At the HTS clinic</span>'
-                : '<button class="btn btn--signal" id="a-hts" type="button">Send to HTS →</button>'}</span>`;
+                : '<button class="btn" id="a-hts" type="button">Send to HTS →</button>'}</span>`;
         $("#a-hts")?.addEventListener("click", async () => {
             if (state.lab.some((r) => !r.lab_test)) return toast("Send the new lab requests first, or remove them.", "warn");
             const ok = await new Promise((resolve) => modal({

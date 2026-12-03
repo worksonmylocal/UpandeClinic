@@ -14,6 +14,9 @@ FROM, TO = {"fieldname": "from_date", "label": "From", "type": "date", "default"
 DATES = [FROM, TO]
 AGE = {"fieldname": "age_group", "label": "Age", "type": "select", "options": ["", "Under 5 years", "5 years and over", "60 years and over"]}
 
+MINE = "Made by the clinic"
+MINE_FILTERS = DATES + [PT, AGE]
+
 # group, report (as named in Frappe), what it shows, the filters it takes, wide (printed landscape)
 REPORTS = [
 	("Visits & clinical", "Clinic Visit Summary", "Visits over time by patient type and age.", DATES + [PT, AGE, {"fieldname": "group_by", "label": "Group by", "type": "select", "options": ["Daily", "Weekly", "Monthly"], "default": "Daily"}], False),
@@ -54,6 +57,11 @@ def list_reports():
 		{"group": g, "name": n, "description": d, "filters": f, "wide": w}
 		for g, n, d, f, w in REPORTS if _permitted(n)
 	]
+	# the clinic's own reports, built on this page
+	rows += [
+		{"group": MINE, "name": r.name, "description": r.description or "", "filters": MINE_FILTERS, "wide": False, "saved": 1}
+		for r in frappe.get_all("Clinic Saved Report", fields=["name", "description"], order_by="name")
+	]
 	return {"reports": rows, "farms": frappe.get_all("Clinic Employer", pluck="name", order_by="name")}
 
 
@@ -75,11 +83,22 @@ def _describe(filters):
 def run(report, filters=None):
 	"""Run one report as the current user (the report's own roles apply) and shape it for printing."""
 	require("reports")
-	spec = next((r for r in REPORTS if r[1] == report), None)
-	if not spec:
-		frappe.throw(_("Unknown report"))
 	filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
 	filters = {k: v for k, v in filters.items() if v not in (None, "")}
+	spec = next((r for r in REPORTS if r[1] == report), None)
+	if not spec and frappe.db.exists("Clinic Saved Report", report):
+		from clinic.api import my_reports
+
+		doc = frappe.get_doc("Clinic Saved Report", report)
+		columns, rows = my_reports.run(doc.config, filters)
+		return {
+			"clinic": clinic_profile(), "title": doc.title, "description": doc.description or "", "wide": len(columns) > 6,
+			"filters_text": _describe(filters), "columns": columns, "rows": rows, "summary": [],
+			"message": _("Counts are of resulted tests in the period. A number is counted by its flag (low, normal, high); other results as the lab wrote them."),
+			"printed_on": str(now_datetime()), "printed_by": frappe.db.get_value("User", frappe.session.user, "full_name"),
+		}
+	if not spec:
+		frappe.throw(_("Unknown report"))
 	from frappe.desk.query_report import run as run_report
 
 	res = run_report(report, filters=filters, ignore_prepared_report=True)

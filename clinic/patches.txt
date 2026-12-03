@@ -29,3 +29,6 @@ clinic.patches.lab_statistics_parameters
 clinic.patches.urinalysis_ph_and_anc_groups
 clinic.patches.anc_profile_hbsag
 clinic.patches.lab_result_wording_dec2026
+clinic.patches.urinalysis_bacteria
+clinic.patches.malaria_bs_label
+clinic.patches.sat_single_result

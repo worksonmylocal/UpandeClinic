@@ -7,10 +7,10 @@
         eyebrow: "Northlake Medical Centre · Laboratory",
         title: "Laboratory",
         sub: "Collect samples, enter results and return them to the doctor",
-        tools: `<button class="btn btn--primary" id="walk-in">＋ Walk-in / referred request</button>
+        tools: `<button class="btn btn--primary" id="walk-in">+ Walk-in / referred request</button>
                 <button class="iconbtn" id="refresh" title="Refresh">${Desk.REFRESH_ICON}</button>`,
     });
-    Desk.tabs((tab) => { if (tab === "insights") loadInsights(); else if (tab === "month") loadMonth(); });
+    Desk.tabs((tab) => { if (tab === "insights") loadInsights(); else if (tab === "month") loadMonth(); else if (tab === "setup") loadSetup(); });
     $("#refresh").addEventListener("click", () => { loadAll(); toast("Refreshed"); });
     $("#walk-in").addEventListener("click", walkIn);
 
@@ -21,7 +21,7 @@
     const POSITIVE = ["positive", "reactive", "present", "seen", "detected", "mps seen"];
     const NEGATIVE = ["negative", "non-reactive", "nonreactive", "absent", "not seen", "not detected", "nil", "no mps seen"];
     // parameters only filled in when another reads a given value (kept in step with clinic_lab_test.py)
-    const SHOWN_WHEN = { Species: ["Malaria Parasites", "MPs seen"], Density: ["Malaria Parasites", "MPs seen"] };
+    const SHOWN_WHEN = { Species: [["BS", "Malaria Parasites"], "MPs seen"], Density: [["BS", "Malaria Parasites"], "MPs seen"] };
 
     // ------------------------------------------------------------ dashboard
     async function loadAll() {
@@ -252,7 +252,7 @@
         // species and density only once MPs are seen
         const applyShownWhen = () => rows.forEach((r) => {
             const rule = SHOWN_WHEN[r.parameter];
-            const src = rule && rows.find((x) => x.parameter === rule[0]);
+            const src = rule && rows.find((x) => rule[0].includes(x.parameter));
             if (!src) return;
             const srcInp = $(`[data-res="${CSS.escape(src.name)}"]`, h.body);
             const tr = $(`tr[data-row="${CSS.escape(r.name)}"]`, h.body);
@@ -349,4 +349,85 @@
 
     await loadAll();
     Desk.poll(loadAll);
+    // ------------------------------------------------------------ tests & parameters (the lab sets these up itself)
+    let setup;
+    async function loadSetup() {
+        setup = await call("lab.test_types");
+        $("#setup-add").hidden = !setup.can_edit;
+        drawSetup();
+    }
+    function drawSetup() {
+        const q = $("#setup-search").value.trim().toLowerCase();
+        const rows = setup.tests.filter((t) => !q || t.name.toLowerCase().includes(q) || t.parameters.some((p) => p.parameter.toLowerCase().includes(q)));
+        $("#setup").innerHTML = rows.length ? `<table class="dtable"><thead><tr><th>Test</th><th>Category</th><th>Records</th><th></th></tr></thead><tbody>
+            ${rows.map((t) => `<tr class="drill" data-tt="${esc(t.name)}" tabindex="0"><td>${esc(t.name)}</td><td>${esc(t.category || "")}</td>
+                <td style="color:var(--ink-mute)">${t.parameters.length ? esc(t.parameters.map((p) => p.parameter).join(", ")) : "Overall result only"}</td>
+                <td>${t.enabled ? "" : pill("Switched off", "mute")}</td></tr>`).join("")}</tbody></table>` : empty("No test matches.");
+        $$("[data-tt]").forEach((r) => {
+            const open = () => editTest(setup.tests.find((t) => t.name === r.dataset.tt));
+            r.addEventListener("click", open);
+            r.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+        });
+    }
+    $("#setup-search").addEventListener("input", () => setup && drawSetup());
+    $("#setup-add").addEventListener("click", () => editTest(null));
+
+    function editTest(t) {
+        const ro = !setup.can_edit;
+        const ch = setup.choices;
+        const sel = (id, list, v) => `<select id="${id}" ${ro ? "disabled" : ""}>${list.map((o) => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+        const prow = (p) => `<tr data-p>
+            <td><input data-f="parameter" value="${esc(p.parameter || "")}" placeholder="e.g. Bacteria" ${ro ? "disabled" : ""}></td>
+            <td><select data-f="result_type" style="min-width:150px" ${ro ? "disabled" : ""}>${["Qualitative", "Numeric", "Text"].map((o) => `<option value="${o}" ${o === (p.result_type || "Qualitative") ? "selected" : ""}>${{ Qualitative: "Pick from a list", Numeric: "Number", Text: "Free text" }[o]}</option>`).join("")}</select></td>
+            <td><input data-f="options" value="${esc((p.options || "").split("\n").filter(Boolean).join(", "))}" placeholder="Negative, Positive" ${ro ? "disabled" : ""}></td>
+            <td><input data-f="unit" value="${esc(p.unit || "")}" style="width:70px" ${ro ? "disabled" : ""}></td>
+            <td><input data-f="normal_low" type="number" step="any" value="${p.normal_low || p.normal_low === 0 && p.normal_high ? esc(p.normal_low) : ""}" style="width:70px" ${ro ? "disabled" : ""}></td>
+            <td><input data-f="normal_high" type="number" step="any" value="${p.normal_high ? esc(p.normal_high) : ""}" style="width:70px" ${ro ? "disabled" : ""}></td>
+            <td><input data-f="param_group" value="${esc(p.param_group || "")}" style="width:110px" ${ro ? "disabled" : ""}></td>
+            <td style="white-space:nowrap">${ro ? "" : `<button class="iconx" data-up title="Move up" aria-label="Move up">↑</button><button class="iconx iconx--cancel" data-rm title="Remove this parameter" aria-label="Remove this parameter" style="margin-left:14px">×</button>`}</td></tr>`;
+        const m = modal({
+            title: t ? t.name : "Add a test",
+            sub: "Changes apply to tests requested from now on. Results already given keep what they had.",
+            size: "xl",
+            body: `${t ? "" : '<div class="field"><label>Test name <span class="req">*</span></label><input id="tt-name" placeholder="e.g. Widal Test"></div>'}
+                <div class="grid-4"><div class="field"><label>Category</label>${sel("tt-cat", ch.category, t && t.category)}</div>
+                <div class="field"><label>Sample</label>${sel("tt-sample", ch.sample_type, t && t.sample_type)}</div>
+                <div class="field"><label>Done</label>${sel("tt-where", ch.performed_where, t ? t.performed_where : "Onsite")}</div>
+                <div class="field"><label>In use</label><label class="check" style="margin:8px 0 0"><input type="checkbox" id="tt-on" ${!t || t.enabled ? "checked" : ""} ${ro ? "disabled" : ""}> Can be requested</label></div></div>
+                <div class="subhead">What the lab records</div>
+                <table class="rtable"><thead><tr><th>Parameter</th><th>Result is</th><th>Choices (for a list, separated by commas)</th><th>Unit</th><th>Normal from</th><th>to</th><th>Group</th><th></th></tr></thead>
+                <tbody id="tt-params">${(t ? t.parameters : []).map(prow).join("")}</tbody></table>
+                ${ro ? "" : '<button class="btn btn--sm" id="tt-addp" type="button" style="margin-top:10px">Add a parameter</button>'}
+                <div class="printnote" style="margin-top:10px">With no parameters the lab records only an overall result. A number outside its normal range is flagged low or high.</div>`,
+            foot: [{ label: ro ? "Close" : "Cancel" }, ...(ro ? [] : [{ label: "Save", cls: "btn--primary", onClick: async (hh) => {
+                const params = $$("[data-p]", m.body).map((r) => {
+                    const o = {};
+                    $$("[data-f]", r).forEach((i) => { o[i.dataset.f] = i.value.trim(); });
+                    o.options = o.result_type === "Qualitative" ? o.options.split(",").map((x) => x.trim()).filter(Boolean).join("\n") : "";
+                    o.normal_low = o.normal_low === "" ? null : Number(o.normal_low);
+                    o.normal_high = o.normal_high === "" ? null : Number(o.normal_high);
+                    return o;
+                });
+                const data = { category: $("#tt-cat", m.body).value, sample_type: $("#tt-sample", m.body).value, performed_where: $("#tt-where", m.body).value,
+                    enabled: $("#tt-on", m.body).checked ? 1 : 0, parameters: params, test_name: t ? undefined : $("#tt-name", m.body).value };
+                await call("lab.save_test_type", { data: JSON.stringify(data), name: t ? t.name : undefined });
+                toast("Saved. New requests use it from now on.");
+                hh.close();
+                loadSetup();
+            } }])],
+        });
+        const wire = (row) => {
+            const up = $("[data-up]", row), rm = $("[data-rm]", row);
+            if (up) up.addEventListener("click", () => { if (row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling); });
+            if (rm) rm.addEventListener("click", () => row.remove());
+        };
+        $$("[data-p]", m.body).forEach(wire);
+        const add = $("#tt-addp", m.body);
+        if (add) add.addEventListener("click", () => {
+            $("#tt-params", m.body).insertAdjacentHTML("beforeend", prow({}));
+            const row = $("#tt-params", m.body).lastElementChild;
+            wire(row);
+            $("[data-f=parameter]", row).focus();
+        });
+    }
 })();

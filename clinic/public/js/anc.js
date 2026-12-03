@@ -102,7 +102,7 @@ window.ANC = (function () {
                 <div><span class="tag tag--com">New client</span>
                 <p style="margin:8px 0 0;color:var(--ink-3)">This client has no active ANC register entry. Enter the ANC number from her booklet to open one. After this, every visit fills itself in.</p>
                 ${prev ? `<p class="printnote" style="margin:6px 0 0">Earlier entry ${esc(prev.anc_no)} is ${esc(prev.status)}.</p>` : ""}</div>
-                ${locked ? "" : '<button class="btn btn--primary" id="anc-register">Enter ANC number &amp; register</button>'}</div>`;
+                ${locked ? "" : '<button class="btn" id="anc-register">Enter ANC number &amp; register</button>'}</div>`;
             const btn = $("#anc-register", el);
             if (btn) btn.addEventListener("click", () => registerForm(ctx.patient, ctx.suggested_anc_no, (r) => onChange(r)));
             return;
@@ -150,6 +150,10 @@ window.ANC = (function () {
         const ref = a.anc_referral || "";
         const ro = (label, value, id) => `<div class="field"><label>${label}</label><div class="input" ${id ? `id="${id}"` : ""} style="background:transparent">${esc(value ?? "—")}</div></div>`;
         const last = ctx && ctx.history && ctx.history[0];
+        // results the lab already gave this pregnancy fill the blanks; what is saved on this visit wins
+        const lab = (ctx && ctx.lab) || {};
+        const fromLab = (k, saved) => (saved != null && saved !== "" && Number(saved) !== 0 ? saved : lab[k] ? lab[k].value : saved);
+        const labNote = (k, fallback) => (lab[k] ? `From the lab: ${esc(lab[k].value)} · ${esc(lab[k].test)}, ${esc(lab[k].on)}` : fallback || "");
 
         el.innerHTML = `
             <div class="subhead">2 · Obstetric history</div>
@@ -172,7 +176,7 @@ window.ANC = (function () {
                     help: last && last.weight_kg ? `Last: ${esc(last.weight_kg)} kg` : "From triage" })}
                 ${field("bp_systolic", "Systolic BP (mmHg)", { type: "number", value: num(a.bp_systolic), attrs: `min="60" max="260" ${dis}`, required: true, help: "From triage" })}
                 ${field("bp_diastolic", "Diastolic BP (mmHg)", { type: "number", value: num(a.bp_diastolic), attrs: `min="30" max="160" ${dis}`, required: true, help: "From triage" })}
-                <div class="field"><label>BP reading</label><div class="input" id="anc-bp" style="background:transparent">—</div><small>Raised from 140/90</small></div>
+                <div class="field"><label>BP reading</label><div class="readout" id="anc-bp">—</div><small>Raised from 140/90</small></div>
             </div>
             <div class="grid-4">
                 ${field("fundal_height_cm", "Fundal height (cm)", { type: "number", value: num(a.fundal_height_cm), attrs: `step="0.5" min="5" max="50" ${dis}` })}
@@ -188,23 +192,23 @@ window.ANC = (function () {
 
             <div class="subhead">4 · Laboratory tests &amp; screening</div>
             <div class="grid-4">
-                ${field("hb_level", "Haemoglobin (g/dL)", { type: "number", value: num(a.hb_level), attrs: `step="0.1" min="2" max="20" ${dis}` })}
-                ${field("blood_group", "Blood group & rhesus", { type: "select", options: opts(BLOOD), value: a.blood_group || (ctx && ctx.patient && ctx.patient.blood_group) || "", attrs: dis })}
-                ${field("blood_sugar", "Blood sugar (mmol/L)", { type: "number", value: num(a.blood_sugar), attrs: `step="0.1" min="0.5" max="40" ${dis}`, help: "From triage when taken" })}
+                ${field("hb_level", "Haemoglobin (g/dL)", { type: "number", value: num(fromLab("hb_level", a.hb_level)), attrs: `step="0.1" min="2" max="20" ${dis}`, help: labNote("hb_level") })}
+                ${field("blood_group", "Blood group & rhesus", { type: "select", options: opts(BLOOD), value: a.blood_group || (lab.blood_group && lab.blood_group.value) || (ctx && ctx.patient && ctx.patient.blood_group) || "", attrs: dis, help: labNote("blood_group") })}
+                ${field("blood_sugar", "Blood sugar (mmol/L)", { type: "number", value: num(fromLab("blood_sugar", a.blood_sugar)), attrs: `step="0.1" min="0.5" max="40" ${dis}`, help: labNote("blood_sugar", "From triage when taken") })}
                 <div></div>
-                ${field("urine_protein", "Urine protein", { type: "select", options: opts(UPROT), value: a.urine_protein || "", attrs: dis })}
-                ${field("urine_glucose", "Urine glucose", { type: "select", options: opts(UGLU), value: a.urine_glucose || "", attrs: dis })}
+                ${field("urine_protein", "Urine protein", { type: "select", options: opts(UPROT), value: fromLab("urine_protein", a.urine_protein) || "", attrs: dis, help: labNote("urine_protein") })}
+                ${field("urine_glucose", "Urine glucose", { type: "select", options: opts(UGLU), value: fromLab("urine_glucose", a.urine_glucose) || "", attrs: dis, help: labNote("urine_glucose") })}
             </div>
             <div class="grid-4">
-                ${field("syphilis_client", "Syphilis test (client)", { type: "select", options: opts(SYPH), value: a.syphilis_client || "", attrs: dis })}
-                <div class="field" id="syph-tx" style="justify-content:center;display:${a.syphilis_client === "Reactive" ? "flex" : "none"}">${field("syphilis_treatment", "Syphilis treatment given", { type: "checkbox", value: a.syphilis_treatment, attrs: dis })}</div>
+                ${field("syphilis_client", "Syphilis test (client)", { type: "select", options: opts(SYPH), value: fromLab("syphilis_client", a.syphilis_client) || "", attrs: dis, help: labNote("syphilis_client") })}
+                <div class="field" id="syph-tx" style="justify-content:center;display:${fromLab("syphilis_client", a.syphilis_client) === "Reactive" ? "flex" : "none"}">${field("syphilis_treatment", "Syphilis treatment given", { type: "checkbox", value: a.syphilis_treatment, attrs: dis })}</div>
                 ${field("syphilis_partner", "Syphilis test (partner)", { type: "select", options: opts(SYPH), value: a.syphilis_partner || "", attrs: dis })}
             </div>
 
             <div class="subhead">5 · HIV testing &amp; PMTCT</div>
             <div class="grid-4">
                 ${field("hiv_status_prior", "HIV status before ANC", { type: "select", options: opts(HIV_PRIOR), value: a.hiv_status_prior || "", attrs: dis })}
-                ${field("hiv_test_anc", "HIV test at ANC", { type: "select", options: opts(HIV_TEST), value: a.hiv_test_anc || "", attrs: dis })}
+                ${field("hiv_test_anc", "HIV test at ANC", { type: "select", options: opts(HIV_TEST), value: fromLab("hiv_test_anc", a.hiv_test_anc) || "", attrs: dis, help: labNote("hiv_test_anc") })}
                 ${field("hiv_final_status", "Final maternal HIV status", { type: "select", options: opts(HIV_FINAL), value: a.hiv_final_status || "", attrs: dis, help: "Filled in from the two answers; change it if needed" })}
                 ${field("art_status", "Maternal ART status", { type: "select", options: opts(ART), value: a.art_status || "", attrs: dis })}
             </div>
@@ -271,6 +275,7 @@ window.ANC = (function () {
             const art = $("[data-f=art_status]", el);
             if (fin.value === "Negative" && !art.value) art.value = "N/A (Negative)";
         };
+        if (!a.hiv_final_status && lab.hiv_test_anc) hiv();
         $("[data-f=hiv_status_prior]", el).addEventListener("change", hiv);
         $("[data-f=hiv_test_anc]", el).addEventListener("change", hiv);
         $("[data-f=hiv_final_status]", el).addEventListener("change", () => {

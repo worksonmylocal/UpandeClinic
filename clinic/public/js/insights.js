@@ -11,6 +11,7 @@
                 <button class="iconbtn" id="refresh" title="Refresh">${Desk.REFRESH_ICON}</button>`,
     });
 
+    const SEX = { male: Desk.PALETTE[0], female: Desk.PALETTE[7] }; // validated pair; always direct-labelled
     const SERIES = ["#2c6bb3", "#e07a3a", "#228883", "#b9770e", "#c4302b", "#5b4aa7"];
     const money = (v) => "KES " + Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
     const hm = (m) => (m == null ? "—" : Desk.duration(m));
@@ -58,22 +59,48 @@
             render(d) {
                 const cols = ["male_new", "male_revisit", "female_new", "female_revisit", "total"];
                 const body = d.by_age.map((r) => `<tr${r.label === "Total" ? ' class="total-row"' : ""}><td><b>${esc(r.label)}</b></td>${cols.map((k) => `<td class="num">${r.label === "Total" || k === "total" ? `<b>${num(r[k])}</b>` : num(r[k])}</td>`).join("")}</tr>`);
-                return `<div class="kpi-grid" id="op-kpis"></div>
+                return `<div class="live-grid" id="op-kpis"></div>
+                    <div class="row-2-eq">
+                      <div class="card"><div class="card__head"><h3>Who Came</h3><span class="meta">By age and sex</span></div><div id="op-pyr"></div></div>
+                      ${chartCard("c-op", "Outpatients by Month")}
+                    </div>
+                    <div class="row-2-eq">
+                      <div class="card"><div class="card__head"><h3>Services Given</h3><span class="meta">Patients</span></div><div id="op-svc"></div></div>
+                      <div class="card"><div class="card__head"><h3>The Mix</h3></div><div class="ins-split" id="op-mix"></div></div>
+                    </div>
                     <div class="card"><div class="card__head"><h3>Outpatients by Age, Sex and Visit</h3><span class="meta">Revisit = back for the same illness, or booked in as a follow-up</span></div>
                     <div class="tscroll"><table class="dtable"><tr><th rowspan="2">Age</th><th colspan="2" style="text-align:center">Male</th><th colspan="2" style="text-align:center">Female</th><th rowspan="2" class="num">Total</th></tr>
-                    <tr><th class="num">New</th><th class="num">Revisit</th><th class="num">New</th><th class="num">Revisit</th></tr>${body.join("")}</table></div></div>
-                    ${pair(chartCard("c-op", "Outpatients by Month"), table("Services Given", ["Service", "#Patients"], d.services.map((r) => row([esc(r.label), N(num(r.value))])), "Nothing recorded in this period."))}`;
+                    <tr><th class="num">New</th><th class="num">Revisit</th><th class="num">New</th><th class="num">Revisit</th></tr>${body.join("")}</table></div></div>`;
             },
             afterRender(d) {
-                const k = d.kpis;
-                kpis($("#op-kpis"), [
-                    { label: "Outpatients", value: num(k.total), cls: "good" }, { label: "Male", value: num(k.male) }, { label: "Female", value: num(k.female) },
-                    { label: "New", value: num(k.new) }, { label: "Revisits", value: num(k.revisit) },
+                const k = d.kpis, m = d.by_month, P = Desk.PALETTE, I = Desk.ICO, pct = (a) => (k.total ? Math.round(a * 100 / k.total) : 0);
+                Desk.livelyTiles($("#op-kpis"), [
+                    { label: "Outpatients", value: k.total, color: P[2], icon: I.users, unit: "Consultations, not clinics or medicals", spark: m.male.map((v, i) => v + m.female[i]) },
+                    { label: "Male", value: k.male, color: SEX.male, icon: I.users, unit: `${pct(k.male)}% of outpatients`, spark: m.male },
+                    { label: "Female", value: k.female, color: SEX.female, icon: I.users, unit: `${pct(k.female)}% of outpatients`, spark: m.female },
+                    { label: "New", value: k.new, color: P[3], icon: I.check, unit: "First visit for this illness", spark: m.new },
+                    { label: "Revisits", value: k.revisit, color: P[1], icon: I.clock, unit: "Same illness or follow-up", spark: m.revisit },
                 ]);
+                // pyramid: men left, women right, each bar new + revisit
+                const bands = d.by_age.filter((r) => r.label !== "Total" && (r.total || r.label !== "Age not recorded"));
+                const max = Math.max(1, ...bands.flatMap((r) => [r.male_new + r.male_revisit, r.female_new + r.female_revisit]));
+                const side = (cls, c, nw, rv) => `<div class="pyr__lane pyr__lane--${cls}"><div class="pyr__bar" style="--c:${c};width:${(nw + rv) / max * 82}%">${nw ? `<i class="new" style="flex:${nw}"></i>` : ""}${rv ? `<i class="rev" style="flex:${rv}"></i>` : ""}</div><span class="pyr__val">${num(nw + rv)}</span></div>`;
+                $("#op-pyr").innerHTML = `<div class="pyr"><div class="pyr__head"><span>Male</span><span></span><span>Female</span></div>
+                    ${bands.map((r) => `<div class="pyr__row">${side("m", SEX.male, r.male_new, r.male_revisit)}<div class="pyr__band">${esc(r.label.replace(" years", ""))}</div>${side("f", SEX.female, r.female_new, r.female_revisit)}</div>`).join("")}</div>
+                    <div class="pyr__key" style="--c:${SEX.male}"><span><i></i>New</span><span><i class="rev"></i>Revisit</span><span>Blue = male, pink = female</span></div>`;
+                Desk.ranked($("#op-svc"), d.services.filter((r) => r.value));
+                if (!d.services.some((r) => r.value)) $("#op-svc").innerHTML = empty("No services recorded in this period.");
+                const split = (title, a, b) => {
+                    const t = a.value + b.value || 1;
+                    return `<div><div class="ins-split__row"><span>${title}</span></div><div class="splitbar"><i style="flex:${a.value || 0.0001};background:${a.c}"></i><i style="flex:${b.value || 0.0001};background:${b.c}"></i></div>
+                        <div class="ins-split__row"><span>${a.label} <b>${num(a.value)}</b> · ${Math.round(a.value * 100 / t)}%</span><span>${b.label} <b>${num(b.value)}</b> · ${Math.round(b.value * 100 / t)}%</span></div></div>`;
+                };
+                $("#op-mix").innerHTML = split("Sex", { label: "Male", value: k.male, c: SEX.male }, { label: "Female", value: k.female, c: SEX.female })
+                    + split("Visit", { label: "New", value: k.new, c: P[3] }, { label: "Revisit", value: k.revisit, c: P[1] });
             },
             draw(d) {
                 const m = d.by_month;
-                barOf("c-op", m.labels, [{ label: "Male", values: m.male }, { label: "Female", values: m.female }], { stacked: true });
+                barOf("c-op", m.labels, [{ label: "Male", values: m.male, color: SEX.male }, { label: "Female", values: m.female, color: SEX.female }], { stacked: true });
             },
             csv: (d) => [["Age", "Male new", "Male revisit", "Female new", "Female revisit", "Total"], ...d.by_age.map((r) => [r.label, r.male_new, r.male_revisit, r.female_new, r.female_revisit, r.total]),
                 [], ["Service", "Patients"], ...d.services.map((r) => [r.label, r.value]),

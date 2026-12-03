@@ -7,7 +7,7 @@
         eyebrow: "Northlake Medical Centre · Front Desk & Triage",
         title: "Triage",
         sub: "Register arrivals, take vitals and send patients through to the doctor",
-        tools: `<button class="btn btn--primary" id="new-visit">＋ New patient / check-in</button>
+        tools: `<button class="btn btn--primary" id="new-visit">+ New patient / check-in</button>
                 <button class="iconbtn" id="refresh" title="Refresh">${Desk.REFRESH_ICON}</button>`,
     });
     Desk.tabs((tab) => tab === "insights" && loadInsights());
@@ -60,9 +60,8 @@
                     ${r.visit_source !== "Walk-in" ? pill(r.visit_source, "info") : ""}</div>
                 <div class="qcard__meta">${esc(r.visit)} · ${esc(ageSex(r))}${r.department ? " · " + esc(r.department) : ""} · arrived ${timeOf(r.visit_date)}</div>
                 ${r.reception_notes ? `<div class="qcard__note">${esc(r.reception_notes)}</div>` : ""}</div>
-                <div class="qcard__side">${wait(r.wait_minutes, 15, 30)}
-                    <button class="btn btn--primary btn--sm" data-triage="${esc(r.visit)}">Take vitals</button>
-                    <button class="btn btn--link btn--sm" data-cancel="${esc(r.visit)}" title="Cancel visit">✕</button></div></div>`).join("")
+                <div class="qcard__side"><button class="iconx iconx--cancel" data-cancel="${esc(r.visit)}" title="Cancel this visit" aria-label="Cancel this visit">✕</button>${wait(r.wait_minutes, 15, 30)}
+                    <button class="btn btn--primary btn--sm" data-triage="${esc(r.visit)}">Take vitals</button></div></div>`).join("")
             : empty("No one is waiting for triage.");
         $$("[data-triage]").forEach((b) => b.addEventListener("click", () => openTriage(b.dataset.triage)));
         $$("[data-cancel]").forEach((b) => b.addEventListener("click", async () => {

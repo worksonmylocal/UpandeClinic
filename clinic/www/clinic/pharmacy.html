@@ -6,7 +6,7 @@
 <title>Pharmacy · Northlake Medical Centre</title>
 <link rel="icon" type="image/svg+xml" href="/assets/clinic/images/northlake-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Poppins:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400..700&family=Poppins:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/clinic/css/clinic_desk.css?v={{ asset_version }}">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
@@ -21,7 +21,7 @@
     <button class="tab" data-tab="waived">Waived Fees</button>
     <button class="tab" data-tab="insights">Insights</button>
   </div>
-  <div class="tabpanel on" id="tab-queue"><div class="card"><div class="card__head"><h3>Waiting to be Dispensed</h3><span class="meta" id="queue-meta"></span></div><div class="queue" id="queue"><div class="skel"></div></div></div></div>
+  <div class="tabpanel on" id="tab-queue"><div class="card"><div class="card__head"><h3>Waiting to be Dispensed</h3><span class="meta" id="queue-meta"></span></div><div class="field" style="margin:0 0 14px"><input class="input" id="queue-find" type="search" placeholder="Find a patient by name, visit or clinic (e.g. ANC)" aria-label="Find a patient in the queue"></div><div class="queue" id="queue"><div class="skel"></div></div></div></div>
   <div class="tabpanel" id="tab-done"><div class="card"><div class="card__head"><h3>Dispensed Today</h3></div><div id="dispensed"><div class="skel"></div></div></div></div>
   <div class="tabpanel" id="tab-waived"><div class="card"><div class="card__head"><h3>Waived Fees</h3><span class="meta" id="wv-meta"></span></div>
     <div class="ins-bar" style="gap:10px;flex-wrap:wrap"><label style="font-size:12px;color:var(--ink-mute)">From <input type="date" id="wv-from" class="input"></label>

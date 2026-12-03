@@ -2,7 +2,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import add_days, cint, flt, formatdate, getdate, nowdate
 
 from clinic.api.common import clean, patient_card, pick, require
 from clinic.clinic.doctype.clinic_anc_record.clinic_anc_record import next_anc_no
@@ -34,6 +34,50 @@ def visit_history(record, limit=8):
 	)
 
 
+# what the lab reports, turned into the answers the ANC form asks for: {ANC field: (lab parameters, value -> ANC answer)}
+_SCALE = {"negative": "Negative", "nil": "Negative", "trace": "Trace", "+": "1+", "++": "2+", "+++": "3+", "++++": "4+"}
+LAB_TO_ANC = {
+	"hb_level": (("haemoglobin",), lambda v: flt(v) or None),
+	"blood_sugar": (("blood sugar", "rbs"), lambda v: flt(v) or None),
+	"urine_protein": (("proteins", "protein"), lambda v: _SCALE.get(v.lower())),
+	"urine_glucose": (("glucose",), lambda v: _SCALE.get(v.lower())),
+	"syphilis_client": (("vdrl",), lambda v: {"reactive": "Reactive", "non-reactive": "Non-Reactive"}.get(v.lower())),
+	"hiv_test_anc": (("hiv rapid test",), lambda v: {"reactive": "Tested Positive", "non-reactive": "Tested Negative"}.get(v.lower())),
+}
+
+
+def lab_findings(patient, since=None):
+	"""The client's latest lab results this pregnancy, as ANC form answers, so the nurse does not enter them again:
+	{field: {"value", "on" (date text), "test"}}. Blood group comes from ABO + Rhesus read on the same test."""
+	if not patient:
+		return {}
+	since = getdate(since) if since else add_days(nowdate(), -300)
+	rows = frappe.db.sql(
+		"""SELECT t.name, t.test_type, t.resulted_on, LOWER(TRIM(i.parameter)) AS parameter, TRIM(i.value) AS value
+		FROM `tabClinic Lab Test` t JOIN `tabClinic Lab Test Result Item` i ON i.parent = t.name
+		WHERE t.patient = %s AND t.status = 'Resulted' AND t.resulted_on >= %s AND IFNULL(TRIM(i.value), '') != ''
+		ORDER BY t.resulted_on DESC, i.idx""",
+		(patient, f"{since} 00:00:00"), as_dict=True,
+	)
+	found = {}
+
+	def keep(field, value, row):
+		if value is not None and field not in found:  # newest first: the first answer is the latest
+			found[field] = {"value": value, "on": formatdate(row.resulted_on), "test": row.test_type}
+
+	by_test = {}
+	for r in rows:
+		by_test.setdefault(r.name, {})[r.parameter] = r
+		for field, (params, convert) in LAB_TO_ANC.items():
+			if r.parameter in params:
+				keep(field, convert(r.value), r)
+	for params in by_test.values():  # tests come newest first
+		abo, rh = params.get("abo group"), params.get("rhesus")
+		if abo and rh and abo.value.upper() in ("A", "B", "AB", "O"):
+			keep("blood_group", abo.value.upper() + ("+" if "pos" in rh.value.lower() else "-"), abo)
+	return found
+
+
 @frappe.whitelist()
 def get_record(patient=None, record=None):
 	"""The client's active ANC register entry, or what is needed to open one."""
@@ -46,13 +90,15 @@ def get_record(patient=None, record=None):
 			"Clinic ANC Record", {"patient": patient}, ["anc_no", "status", "gravida", "parity", "abortions"], as_dict=True,
 			order_by="creation desc",
 		) if patient else None
-		return {"registered": False, "patient": card, "suggested_anc_no": next_anc_no(), "previous": previous}
+		return {"registered": False, "patient": card, "suggested_anc_no": next_anc_no(), "previous": previous, "lab": lab_findings(patient)}
 	doc = frappe.get_doc("Clinic ANC Record", record)
 	return {
 		"registered": True,
 		"record": _record_dict(doc),
 		"patient": patient_card(doc.patient),
 		"history": visit_history(doc.name),
+		# a test done before she was registered (e.g. the same morning) still counts for this pregnancy
+		"lab": lab_findings(doc.patient, doc.lmp or add_days(doc.registration_date or nowdate(), -30)),
 	}
 
 
