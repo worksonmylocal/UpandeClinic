@@ -117,7 +117,7 @@ class ClinicConsultation(Document):
 
 	def validate_referral_and_follow_up(self):
 		if not self.refer_out:
-			self.referral_facility = self.referral_reason = self.referral_notes = None
+			self.referral_facility = self.referral_reason = self.referral_notes = self.referral_addressed_to = None
 		if self.follow_up_required:
 			if not self.appointment and getdate(self.follow_up_date) < getdate(nowdate()):
 				frappe.throw(_("Follow-up date cannot be in the past"))

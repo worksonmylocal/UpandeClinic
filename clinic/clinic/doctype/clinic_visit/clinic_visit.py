@@ -40,12 +40,13 @@ class ClinicVisit(Document):
 		if self.status == "Completed":
 			frappe.throw(_("A completed visit cannot be cancelled"))
 		set_visit_status(self.name, "Cancelled")
+		billing.cancel_open_bill(self.name)
 
 
 def set_visit_status(visit, status):
-	"""Move a visit along the patient journey. Closed visits are never reopened here."""
+	"""Move a visit along the patient journey. Closed visits (Completed, Cancelled) are final."""
 	current = frappe.db.get_value("Clinic Visit", visit, "status")
-	if not current or (current in CLOSED_STATUSES and status not in CLOSED_STATUSES):
+	if not current or current in CLOSED_STATUSES:
 		return
 	if status == "Completed" and billing.has_unpaid_bill(visit):
 		status = "Waiting Pharmacy"  # unpaid charges: the patient settles the bill at the pharmacy first

@@ -354,6 +354,7 @@
                         <div id="ref-box" style="display:${a.refer_out ? "block" : "none"}">
                             <div class="grid-2">${field("referral_facility", "Facility", { value: a.referral_facility, placeholder: "Type to search or add" })}
                             ${field("referral_reason", "Reason for referral", { type: "textarea", rows: 2, value: a.referral_reason })}</div>
+                            ${field("referral_addressed_to", "Letter addressed to", { value: a.referral_addressed_to, placeholder: "The Medical Officer in Charge" })}
                         </div>`}
                         ${isHts ? "" : '<div class="subhead">Follow-up</div>'}
                         ${isHts ? "" : followHtml}

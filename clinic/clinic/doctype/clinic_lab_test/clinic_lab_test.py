@@ -150,7 +150,9 @@ class ClinicLabTest(Document):
 			set_visit_status(self.visit, "Waiting Lab")
 		elif not (visit.consultation or visit.attendance):
 			set_visit_status(self.visit, "Completed")
-		else:
+		elif visit.status == "Waiting Lab":
+			# only hand the patient back from the lab; a later save (e.g. a correction while the patient
+			# is already at the pharmacy) must not pull the visit back to "Lab Results Ready"
 			set_visit_status(self.visit, "Lab Results Ready")
 			for doctype, name in (("Clinic Consultation", visit.consultation), ("Clinic Attendance", visit.attendance)):
 				if name and frappe.db.get_value(doctype, name, "status") == "Awaiting Lab":

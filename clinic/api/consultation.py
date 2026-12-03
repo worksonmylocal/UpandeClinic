@@ -24,7 +24,7 @@ TEXT_FIELDS = [
 	"current_medication", "drug_allergies", "family_history", "social_history", "occupational_history",
 	"general_examination", "systemic_examination", "investigations_notes", "management_plan",
 	"procedures_done", "patient_advice", "referral_facility", "referral_urgency", "referral_reason",
-	"referral_notes", "follow_up_date", "follow_up_reason",
+	"referral_notes", "referral_addressed_to", "follow_up_date", "follow_up_reason",
 	"job_position", "fitness_status", "certificate_valid_until", "fitness_restrictions", "medical_remarks",
 ]
 CHECK_FIELDS = ["work_related", "refer_out", "follow_up_required", "ccc_client", "same_illness_revisit"]

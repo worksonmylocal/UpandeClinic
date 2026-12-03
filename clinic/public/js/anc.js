@@ -240,6 +240,7 @@ window.ANC = (function () {
                     ${field("referral_facility", "Referred to (facility)", { value: a.referral_facility, placeholder: "Type to search or add", attrs: dis, required: true })}
                     ${field("referral_reason", "Reason for referral", { type: "textarea", rows: 2, value: a.referral_reason, attrs: dis })}
                 </div>
+                ${field("referral_addressed_to", "Letter addressed to", { value: a.referral_addressed_to, placeholder: "The Medical Officer in Charge", attrs: dis })}
             </div>
             ${field("anc_remarks", "Remarks / defaulter / delivery outcome notes", { type: "textarea", rows: 3, value: a.anc_remarks, attrs: dis })}`;
 

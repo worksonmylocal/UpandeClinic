@@ -63,6 +63,7 @@
 		"refer_out",
 		"referral_facility",
 		"referral_urgency",
+		"referral_addressed_to",
 		"column_14",
 		"referral_reason",
 		"referral_notes",
@@ -421,6 +422,13 @@
 			"depends_on": "refer_out"
 		},
 		{
+			"fieldname": "referral_addressed_to",
+			"fieldtype": "Data",
+			"label": "Letter Addressed To",
+			"depends_on": "refer_out",
+			"description": "Who the referral letter is addressed to, e.g. 'Dr. J. Mwangi, Consultant Physician'. Left blank, the letter goes to The Medical Officer in Charge."
+		},
+		{
 			"fieldname": "column_14",
 			"fieldtype": "Column Break"
 		},
@@ -585,7 +593,7 @@
 		}
 	],
 	"links": [],
-	"modified": "2026-12-02 23:30:00.000000",
+	"modified": "2026-12-03 18:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Clinic",
 	"name": "Clinic Consultation",

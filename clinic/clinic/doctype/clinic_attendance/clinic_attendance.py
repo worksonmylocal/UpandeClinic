@@ -148,7 +148,7 @@ class ClinicAttendance(Document):
 			max(date_diff(nowdate(), self.treatment_start_date) // 7, 0) if self.treatment_start_date else None
 		)
 		if not self.refer_out and self.service_type != "ANC Attendance":  # ANC derives it from its referral choice
-			self.referral_facility = self.referral_reason = None
+			self.referral_facility = self.referral_reason = self.referral_addressed_to = None
 
 	# ------------------------------------------------------------ CWC register
 	def set_cwc_values(self):
@@ -278,7 +278,7 @@ class ClinicAttendance(Document):
 		if self.refer_out and not self.referral_reason:
 			self.referral_reason = self.anc_referral
 		if not self.refer_out:
-			self.referral_facility = self.referral_reason = None
+			self.referral_facility = self.referral_reason = self.referral_addressed_to = None
 
 	def sync_anc_record(self):
 		"""The latest obstetric details carry over to the client's next visit."""

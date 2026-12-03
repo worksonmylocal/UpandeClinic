@@ -255,8 +255,18 @@ def rebuild(bill):
 
 
 def sync(visit, create=True):
+	if frappe.db.get_value("Clinic Visit", visit, "status") == "Cancelled":
+		return None  # a cancelled visit is never charged, and its cancelled bill is not replaced
 	bill = get_bill(visit, create=create)
 	return rebuild(bill) if bill else None
+
+
+def cancel_open_bill(visit):
+	"""Called when a visit is cancelled: an open bill is void. Invoiced or paid bills are left for the office to settle."""
+	name = frappe.db.get_value("Clinic Bill", {"visit": visit, "status": "Open"}, "name")
+	if name:
+		frappe.db.set_value("Clinic Bill", name, "status", "Cancelled")
+	return name
 
 
 # hooks used by the consultation, lab test and dispensing records

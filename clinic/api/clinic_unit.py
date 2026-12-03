@@ -23,7 +23,7 @@ TEXT_FIELDS = [
 	"cwc_visit_type", "vaccines_given", "growth_status", "guardian_name", "guardian_phone", "tb_registration_no",
 	"tb_type", "tb_category", "treatment_phase", "regimen", "adherence", "dot_supporter", "latest_sputum_result",
 	"side_effects", "assessment_notes", "management_plan", "patient_advice", "referral_facility", "referral_reason",
-	"follow_up_reason", "weight_category", "stunting_status", "muac_category", "cwc_exclusive_bf",
+	"referral_addressed_to", "follow_up_reason", "weight_category", "stunting_status", "muac_category", "cwc_exclusive_bf",
 	"vit_a_supplementation", "developmental_status", "milestone_delay_details", "milestones_checked",
 	"disability_details", "danger_signs",
 	"anc_visit_kind", "fhr_status", "blood_group", "urine_protein", "urine_glucose", "syphilis_client",

@@ -411,6 +411,7 @@
                                 ${field("referral_facility", "Facility", { value: c.referral_facility, placeholder: "Type to search or add" })}
                                 ${field("referral_urgency", "Urgency", { type: "select", options: ["Routine", "Urgent", "Emergency"], value: c.referral_urgency || "Routine" })}
                             </div>
+                            ${field("referral_addressed_to", "Letter addressed to", { value: c.referral_addressed_to, placeholder: "The Medical Officer in Charge" })}
                             ${field("referral_reason", "Reason for referral", { type: "textarea", rows: 2, value: c.referral_reason })}
                             ${field("referral_notes", "Clinical notes for the receiving facility", { type: "textarea", rows: 3, value: c.referral_notes })}
                         </div>

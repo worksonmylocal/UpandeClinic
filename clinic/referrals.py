@@ -13,16 +13,19 @@ def referral_for_visit(visit):
 	if v.consultation:
 		c = frappe.db.get_value(
 			"Clinic Consultation", v.consultation,
-			["refer_out", "referral_facility", "referral_urgency", "referral_reason", "referral_notes"], as_dict=True,
+			["refer_out", "referral_facility", "referral_urgency", "referral_reason", "referral_notes",
+				"referral_addressed_to"], as_dict=True,
 		)
 		if c and c.refer_out:
 			return {"source": "Clinic Consultation", "name": v.consultation, "facility": c.referral_facility,
-				"urgency": c.referral_urgency, "reason": c.referral_reason, "notes": c.referral_notes}
+				"urgency": c.referral_urgency, "reason": c.referral_reason, "notes": c.referral_notes,
+				"addressed_to": c.referral_addressed_to}
 	if v.attendance:
 		a = frappe.db.get_value(
-			"Clinic Attendance", v.attendance, ["refer_out", "referral_facility", "referral_reason", "service_type"], as_dict=True
+			"Clinic Attendance", v.attendance,
+			["refer_out", "referral_facility", "referral_reason", "referral_addressed_to", "service_type"], as_dict=True,
 		)
 		if a and a.refer_out and a.service_type != HTS_SERVICE:  # HIV testing records never leave the HTS clinic
 			return {"source": "Clinic Attendance", "name": v.attendance, "facility": a.referral_facility,
-				"urgency": None, "reason": a.referral_reason, "notes": None}
+				"urgency": None, "reason": a.referral_reason, "notes": None, "addressed_to": a.referral_addressed_to}
 	return None

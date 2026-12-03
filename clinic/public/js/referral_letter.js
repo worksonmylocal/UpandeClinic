@@ -51,7 +51,7 @@
         <section class="meta">
             <dl>
                 <dt>Date</dt><dd>${esc(dt(d.printed_on))}</dd>
-                <dt>To</dt><dd class="big">The Medical Officer in Charge</dd>
+                <dt>To</dt><dd class="big editable" contenteditable="true" spellcheck="false" title="Click to change who the letter is addressed to">${esc(r.addressed_to || "The Medical Officer in Charge")}</dd>
                 <dt>Facility</dt><dd><b>${esc(r.facility || "—")}</b></dd>
             </dl>
             <dl>
